@@ -9,7 +9,7 @@ main = os.path.join(adir, 'app', 'src', 'main')
 # 1) código nativo
 pkg = os.path.join(main, 'java', 'io', 'github', 'lubiell', 'trilhanav')
 os.makedirs(pkg, exist_ok=True)
-for f in ('MainActivity.java', 'TrilhaNativePlugin.java', 'TrilhaNotifService.java', 'TrilhaVoiceService.java'):
+for f in ('MainActivity.java', 'TrilhaNativePlugin.java', 'TrilhaNotifService.java', 'TrilhaVoiceService.java', 'TrilhaVoiceCmdActivity.java'):
     shutil.copy(os.path.join(here, 'native', f), os.path.join(pkg, f))
 
 # 2) manifest: permissões e visibilidade do Spotify
@@ -38,6 +38,12 @@ if 'BackgroundGeolocationService' not in s:
 # assistente de voz sempre ligado: serviço em primeiro plano do tipo microfone
 if 'TrilhaVoiceService' not in s:
     s = s.replace('</application>', '        <service android:name=".TrilhaVoiceService" android:exported="false" android:foregroundServiceType="microphone" />\n    </application>')
+# (2.7.13) botão do capacete: o Android manda VOICE_COMMAND quando se segura o botão do assistente no fone Bluetooth; sem tela
+if 'TrilhaVoiceCmdActivity' not in s:
+    s = s.replace('</application>', '        <activity android:name=".TrilhaVoiceCmdActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:label="TrilhaNav (comando de voz)" android:theme="@android:style/Theme.NoDisplay">\n'
+                  '            <intent-filter><action android:name="android.intent.action.VOICE_COMMAND" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>\n'
+                  '            <intent-filter><action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>\n'
+                  '        </activity>\n    </application>')
 open(mf, 'w', encoding='utf-8').write(s)
 
 # Vosk (reconhecimento de voz offline, Apache-2.0) no app
