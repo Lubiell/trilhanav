@@ -59,7 +59,9 @@ async def main():
         b0 = len(await beeps())
         await ptt('fone'); await pg.wait_for_timeout(150)
         st = await pg.evaluate("[TN.voiceSt,vArmedT-Date.now()]")
-        check('botão do capacete: bipe de "fale", espera o comando por 9 s sem "Trilha" (o estado do assistente não muda)', (await beeps())[b0:] == [1000] and st[0] == 'on' and 8000 < st[1] <= 9000, str(st))
+        b1 = (await beeps())[b0:]
+        await pg.wait_for_timeout(800)
+        check('botão do capacete: espera o comando por 9 s sem "Trilha" e o bipe de "fale" espera o capacete abrir (~0,7 s; o estado do assistente não muda)', b1 == [] and (await beeps())[b0:] == [1000] and st[0] == 'on' and 7000 < st[1] <= 9000, str(st) + str(b1))
         check('… e aparece no Diagnóstico da voz', (await last_log()) == ['(botão do capacete)', 'esperando o comando pelo microfone do capacete'], str(await last_log()))
         await heard('próxima'); await pg.wait_for_timeout(150)
         check('… "próxima" sem "Trilha" vale', (await calls('mediaKey')) == [{'key': 'next'}], str(await calls('mediaKey')))
@@ -74,6 +76,11 @@ async def main():
 
         n0 = len(await spoken()); await ptt('off'); await pg.wait_for_timeout(150)
         check('botão com o assistente desligado: avisa para ligar (tela e voz)', (await spoken())[n0:] == ['Ligue o assistente de voz no Telefone'], str((await spoken())[n0:]))
+        n0 = len(await spoken()); await ptt('carregando'); await pg.wait_for_timeout(150)
+        check('botão com o assistente ainda carregando: pede para tentar de novo (não manda ligar)', (await spoken())[n0:] == ['Assistente carregando, tente de novo'], str((await spoken())[n0:]))
+        await ptt('fone'); await heard('trilha'); await ptt('fim'); await pg.wait_for_timeout(100)
+        k0 = len(await calls('mediaKey')); await heard('próxima'); await pg.wait_for_timeout(150)
+        check('"Trilha" sozinho dito no botão: o fim do botão não apaga a espera de 8 s do "Trilha"', len(await calls('mediaKey')) == k0 + 1, str(await calls('mediaKey')))
 
         await ptt('celular'); await pg.wait_for_timeout(150)
         t = await pg.evaluate("document.querySelector('#toast')&&document.querySelector('#toast').textContent")

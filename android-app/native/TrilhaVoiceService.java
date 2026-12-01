@@ -58,7 +58,8 @@ public class TrilhaVoiceService extends Service {
      *  enquanto o app fala ou a escuta do Google ouve, segue aberto; nunca mais de PTT_MAX. */
     static volatile boolean ptt = false;
     static final int PTT_MS = 9000, PTT_TAIL = 2500, PTT_MAX = 30000;
-    private static long pttUntil = 0, pttT0 = 0;
+    /** pttKeepUntil: prazo pedido pelo app (voiceKeep, contagem do "cancelar"); uma frase ouvida no meio não o encurta */
+    private static long pttUntil = 0, pttT0 = 0, pttKeepUntil = 0;
     /** com vento ou motor o Vosk quase não acha o silêncio do fim da frase: a frase fecha quando o que foi ouvido para de mudar
      *  por STILL_MS, e no máximo MAX_SEC depois de começar a ouvir alguma coisa (silêncio e ruído sem palavra não contam) */
     static final int MAX_SEC = 8, STILL_MS = 1200;
@@ -111,11 +112,11 @@ public class TrilhaVoiceService extends Service {
     static void pttStart() {
         main.post(() -> {
             TrilhaVoiceService s = self;
-            if (s == null || s.model == null) { state("ptt", "off"); return; }
+            if (s == null || s.model == null) { state("ptt", s != null && s.loading ? "carregando" : "off"); return; }
             long now = android.os.SystemClock.uptimeMillis();
             boolean was = ptt;
             ptt = true;
-            if (!was) pttT0 = now;
+            if (!was) { pttT0 = now; pttKeepUntil = 0; }
             pttUntil = now + PTT_MS;
             s.applyBt();
             synchronized (s.recLock) { if (s.rec != null) s.rec.reset(); }
@@ -126,7 +127,11 @@ public class TrilhaVoiceService extends Service {
 
     /** o app segura o microfone do capacete aberto por ms (contagem para dizer "cancelar"); só vale com o botão em uso */
     static void pttKeep(int ms) {
-        main.post(() -> { if (ptt) pttUntil = Math.max(pttUntil, android.os.SystemClock.uptimeMillis() + Math.max(0, Math.min(ms, 15000))); });
+        main.post(() -> {
+            if (!ptt) return;
+            pttKeepUntil = Math.max(pttKeepUntil, android.os.SystemClock.uptimeMillis() + Math.max(0, Math.min(ms, 15000)));
+            pttUntil = Math.max(pttUntil, pttKeepUntil);
+        });
     }
 
     private static final Runnable pttTick = new Runnable() {
@@ -424,7 +429,7 @@ public class TrilhaVoiceService extends Service {
             final List<String> all = alts;
             final Sink k = sink;
             main.post(() -> {
-                if (ptt) pttUntil = Math.min(pttUntil, android.os.SystemClock.uptimeMillis() + PTT_TAIL);
+                if (ptt) pttUntil = Math.max(Math.min(pttUntil, android.os.SystemClock.uptimeMillis() + PTT_TAIL), pttKeepUntil);
                 if (k != null) k.onHeard(best, all);
             });
         } catch (Exception ignored) {
