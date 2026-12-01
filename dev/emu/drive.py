@@ -252,7 +252,16 @@ def main():
         ct = js('navigator.connection&&navigator.connection.type')
         check('[branch] o WebView sabe que é Wi-Fi (navigator.connection.type)', ct == 'wifi', repr(ct))
         vb = js('cfg.voiceBt')
-        check('[branch] microfone do capacete ligado por padrão (voz sem mãos, 2.7.9)', vb is True, repr(vb))
+        check('[branch] microfone do capacete desligado de fábrica: a música fica normal (2.7.13)', vb is False, repr(vb))
+        qa = adb('shell', 'cmd', 'package', 'query-activities', '--brief', '-a', 'android.intent.action.VOICE_COMMAND')
+        save('branch-voice-command.txt', qa)
+        check('[branch] o botão do capacete (VOICE_COMMAND do Bluetooth) pode chegar no app', 'TrilhaVoiceCmdActivity' in qa, qa.strip()[-300:])
+        adb('logcat', '-c')
+        r = adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VOICE_COMMAND', '-n', PKG + '/.TrilhaVoiceCmdActivity')
+        time.sleep(4)
+        log = adb('logcat', '-d', t=60)
+        fatal = [l for l in log.splitlines() if ('FATAL EXCEPTION' in l or 'Fatal signal' in l)]
+        check('[branch] apertar o botão do capacete sem o assistente ligado abre o app, sem travar', bool(pid()) and not fatal and 'Error' not in r, (r.strip()[-200:] + ' ' + ' / '.join(fatal[:2])))
         oi, t0 = '', time.time()
         while time.time() - t0 < 120:
             oi = js("document.querySelector('#offInfo').textContent")

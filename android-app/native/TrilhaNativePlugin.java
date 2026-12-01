@@ -588,6 +588,13 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
         call.resolve();
     }
 
+    /** (2.7.13) segura o microfone do capacete aberto por ms enquanto o app conta para o "cancelar" (só com o botão do capacete) */
+    @PluginMethod
+    public void voiceKeep(PluginCall call) {
+        TrilhaVoiceService.pttKeep(call.getInt("ms", 5000));
+        call.resolve();
+    }
+
     @PluginMethod
     public void voiceStop(PluginCall call) {
         getContext().stopService(new Intent(getContext(), TrilhaVoiceService.class));

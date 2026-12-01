@@ -53,6 +53,12 @@ public class TrilhaVoiceService extends Service {
     static volatile boolean useBt = false;
     /** (2.7.11) sensibilidade "alta" do "Trilha": ganho automático do Android (se houver) e o som ×2 antes do Vosk */
     static volatile boolean boost = false;
+    /** (2.7.13) botão do capacete: abre o microfone do capacete (canal de ligação, SCO) só para um comando e fecha; fora disso a
+     *  música fica normal. PTT_MS para começar a falar; depois de ouvir a frase, PTT_TAIL (o app ainda pode falar ou perguntar);
+     *  enquanto o app fala ou a escuta do Google ouve, segue aberto; nunca mais de PTT_MAX. */
+    static volatile boolean ptt = false;
+    static final int PTT_MS = 9000, PTT_TAIL = 2500, PTT_MAX = 30000;
+    private static long pttUntil = 0, pttT0 = 0;
     /** com vento ou motor o Vosk quase não acha o silêncio do fim da frase: a frase fecha quando o que foi ouvido para de mudar
      *  por STILL_MS, e no máximo MAX_SEC depois de começar a ouvir alguma coisa (silêncio e ruído sem palavra não contam) */
     static final int MAX_SEC = 8, STILL_MS = 1200;
@@ -99,6 +105,45 @@ public class TrilhaVoiceService extends Service {
             s.report();
         });
     }
+
+    /** (2.7.13) botão do capacete apertado: abre o microfone do capacete para um comando (o app recebe state "ptt": "fone" ou
+     *  "celular" se o capacete não estiver conectado; "off" se o assistente não estiver pronto; "fim" quando fecha) */
+    static void pttStart() {
+        main.post(() -> {
+            TrilhaVoiceService s = self;
+            if (s == null || s.model == null) { state("ptt", "off"); return; }
+            long now = android.os.SystemClock.uptimeMillis();
+            boolean was = ptt;
+            ptt = true;
+            if (!was) pttT0 = now;
+            pttUntil = now + PTT_MS;
+            s.applyBt();
+            synchronized (s.recLock) { if (s.rec != null) s.rec.reset(); }
+            state("ptt", s.btOn ? "fone" : "celular");
+            if (!was) main.postDelayed(pttTick, 300);
+        });
+    }
+
+    /** o app segura o microfone do capacete aberto por ms (contagem para dizer "cancelar"); só vale com o botão em uso */
+    static void pttKeep(int ms) {
+        main.post(() -> { if (ptt) pttUntil = Math.max(pttUntil, android.os.SystemClock.uptimeMillis() + Math.max(0, Math.min(ms, 15000))); });
+    }
+
+    private static final Runnable pttTick = new Runnable() {
+        @Override public void run() {
+            if (!ptt) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (holds.contains("tts") || holds.contains("listen")) pttUntil = Math.max(pttUntil, now + PTT_TAIL);
+            if (now > pttUntil || now - pttT0 > PTT_MAX) {
+                ptt = false;
+                TrilhaVoiceService s = self;
+                if (s != null) s.applyBt();
+                state("ptt", "fim");
+                return;
+            }
+            main.postDelayed(this, 300);
+        }
+    };
 
     /** (2.7.11) muda a sensibilidade; recomeça a captura para ligar/desligar o ganho automático */
     static void setBoost(boolean on) {
@@ -189,7 +234,7 @@ public class TrilhaVoiceService extends Service {
     @SuppressWarnings("deprecation")
     private void applyBt() {
         if (am == null) return;
-        boolean want = useBt && !holds.contains("call");
+        boolean want = (useBt || ptt) && !holds.contains("call");
         boolean was = btOn;
         try {
             if (Build.VERSION.SDK_INT >= 31) {
@@ -377,8 +422,11 @@ public class TrilhaVoiceService extends Service {
             if (alts.isEmpty()) return;
             final String best = alts.get(0);
             final List<String> all = alts;
-            Sink k = sink;
-            if (k != null) main.post(() -> k.onHeard(best, all));
+            final Sink k = sink;
+            main.post(() -> {
+                if (ptt) pttUntil = Math.min(pttUntil, android.os.SystemClock.uptimeMillis() + PTT_TAIL);
+                if (k != null) k.onHeard(best, all);
+            });
         } catch (Exception ignored) {
         }
     }
@@ -386,6 +434,8 @@ public class TrilhaVoiceService extends Service {
     @Override
     public void onDestroy() {
         main.removeCallbacks(btTick);
+        main.removeCallbacks(pttTick);
+        ptt = false;
         stopLoop();
         boolean b = useBt; useBt = false; applyBt(); useBt = b;
         synchronized (recLock) {

@@ -49,16 +49,18 @@ async def main():
         # ---------- microfone do capacete (voz sem mãos) ----------
         ctx, pg, st, errs = await ctx_for('')
         await pg.goto(URL); await pg.wait_for_timeout(1200)
-        check('instalação nova: microfone do capacete ligado ("Trilha" ouve com a moto andando)', await pg.evaluate('TN.cfg.voiceBt') is True)
-        await pg.evaluate("localStorage.setItem('tn_cfg',JSON.stringify({voiceBt:false,voice:true}));localStorage.setItem('tn_mig278','true');localStorage.removeItem('tn_mig279')")
+        # 2.7.13: o dono pediu a música sempre normal ("só na notificação"): o microfone do capacete sai de fábrica desligado de novo
+        check('instalação nova: microfone do capacete desligado (música normal; comando pelo botão do capacete, 2.7.13)', await pg.evaluate('TN.cfg.voiceBt') is False)
+        await pg.evaluate("localStorage.setItem('tn_cfg',JSON.stringify({voiceBt:true,voice:true}));localStorage.setItem('tn_mig278','true');localStorage.setItem('tn_mig279','true');localStorage.removeItem('tn_mig2713')")
         await pg.reload(); await pg.wait_for_timeout(1200)
-        check('quem vinha da 2.7.8 (desligado pela migração dela): liga uma vez (e guarda)', await pg.evaluate('TN.cfg.voiceBt') is True
-              and json.loads(await pg.evaluate("localStorage.getItem('tn_cfg')"))['voiceBt'] is True)
-        await pg.evaluate("localStorage.setItem('tn_cfg',JSON.stringify({...JSON.parse(localStorage.getItem('tn_cfg')),voiceBt:false}))")
+        check('quem vinha da 2.7.12 com o microfone do capacete ligado: desliga uma vez (e guarda)', await pg.evaluate('TN.cfg.voiceBt') is False
+              and json.loads(await pg.evaluate("localStorage.getItem('tn_cfg')"))['voiceBt'] is False)
+        await pg.evaluate("localStorage.setItem('tn_cfg',JSON.stringify({...JSON.parse(localStorage.getItem('tn_cfg')),voiceBt:true}))")
         await pg.reload(); await pg.wait_for_timeout(1200)
-        check('desligado depois pelo dono: continua desligado (a migração é uma vez só)', await pg.evaluate('TN.cfg.voiceBt') is False)
+        check('ligado depois pelo dono: continua ligado (a migração é uma vez só)', await pg.evaluate('TN.cfg.voiceBt') is True)
         lab = await pg.evaluate("document.querySelector('#sVoiceBt').parentElement.textContent")
-        check('Ajustes explicam: funciona andando e a música vai pelo canal de ligação', 'funciona com a moto andando' in lab and 'canal de ligação' in lab, lab)
+        bt = await pg.evaluate("document.querySelector('#dlgPhone').textContent")
+        check('Ajustes explicam: o tempo todo a música vai pelo canal de ligação; o botão do capacete deixa a música normal', 'o tempo todo' in lab and 'canal de ligação' in lab and 'Botão do capacete' in bt and 'música sempre normal' in bt, lab)
 
         # ---------- no computador (sem tipo de conexão): nada baixa sozinho ----------
         await pg.wait_for_timeout(16500)

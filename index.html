@@ -228,7 +228,7 @@ h3{margin:14px 0 4px;font-size:14px;color:var(--acc)}
   <div style="display:flex;gap:8px;flex-wrap:wrap;padding:6px 0"><button class="btn g" id="bExport">Exportar trilha gravada (GPX)</button><button class="btn g" id="bResetT">Zerar estatísticas da viagem</button><button class="btn g" id="bBackup">Backup ajustes</button><button class="btn g" id="bRestore">Restaurar ajustes</button></div>
   <div style="padding:6px 0"><button class="btn r" id="bNewRec">Limpar gravação e notas</button></div>
   <input type="file" id="restoreIn" accept=".json" hidden>
-  <div class="small" style="padding-top:8px">TrilhaNav v2.7.12 · mapas, ruas e radares © colaboradores do OpenStreetMap</div>
+  <div class="small" style="padding-top:8px">TrilhaNav v2.7.13 · mapas, ruas e radares © colaboradores do OpenStreetMap</div>
 </div></dialog>
 
 <dialog id="dlgMedia"><div class="hd"><b>Música</b></div><div class="bd">
@@ -276,7 +276,8 @@ h3{margin:14px 0 4px;font-size:14px;color:var(--acc)}
   <label>Chamar o assistente de <select id="sVName" style="width:auto"><option value="trilha">Trilha</option><option value="piloto">Piloto</option><option value="garupa">Garupa</option><option value="parceiro">Parceiro</option><option value="comandante">Comandante</option></select></label>
   <label>Sensibilidade do "Trilha" <select id="sVSens" style="width:auto"><option value="normal">normal</option><option value="alta">alta (responde mais fácil; mais chance de comando sem querer)</option></select></label>
   <label>Atender ou recusar ligação por voz (enquanto toca, sem dizer "Trilha") <input type="checkbox" id="sVCall"></label>
-  <label>Ouvir pelo microfone do fone/intercom Bluetooth (o "Trilha" funciona com a moto andando; enquanto ligado, a música sai pelo canal de ligação, em mono) <input type="checkbox" id="sVoiceBt"></label>
+  <label>Ouvir pelo microfone do capacete o tempo todo (o "Trilha" sem apertar botão; enquanto ligado, a música sai pelo canal de ligação: baixa e mono) <input type="checkbox" id="sVoiceBt"></label>
+  <div class="small" style="padding-bottom:6px"><b>Botão do capacete</b> (música sempre normal): segure o botão do capacete que chama o assistente do celular; depois do bipe, fale o comando, sem dizer "Trilha" ("próxima", "ir para", "ligar para"…). O microfone do capacete abre só nessa hora e a música volta ao normal logo depois. Na primeira vez o Android pode perguntar qual app usar: escolha <b>TrilhaNav</b> e "Sempre". Se abrir o Google: Configurações → Aplicativos → Aplicativos padrão → Assistente digital → Nenhum, e segure o botão de novo. Precisa do "Assistente de voz sempre ligado".</div>
   <div class="small" style="padding-bottom:6px">Ligado, ele escuta o tempo todo e só age quando a frase começa com <b>"Trilha"</b>: "Trilha, próxima música", "Trilha, pausar". O reconhecimento é feito no próprio celular: nada do que você fala vai para a internet. Só o nome do lugar ou da pessoa, depois de "ir para", "ligar para" e "mandar localização" (e o botão <b>Voz</b>), é ouvido pela escuta do Google do celular, que pode usar a internet. No bolso, o celular quase não ouve: use o microfone do capacete (abaixo do aviso de queda, "Ouvir pelo microfone do fone").</div>
   <div class="small">Diga "Trilha" (ou o nome escolhido) e o comando (ou toque em <b>Voz</b> e fale). Música: "tocar", "pausar", "próxima", "anterior", "aumentar volume", "abaixar volume". Abas: "mapa", "painel", "telefone". Rota: "ir para" (o app pergunta "Para onde?": diga o lugar ou "de Ubá para Guidoval"), "posto", "onde estou", "quanto falta". Telefone: "ligar para" e "mandar localização" (o app pergunta "Para quem?": só os favoritos do Telefone; 3,5 s para dizer "cancelar" antes de ligar e 5 s antes do SMS). Dois bipes agudos: entendeu; um bipe grave: não entendeu. No aviso de queda, "cancelar" ou "estou bem" cancela.</div>
   <div class="small" style="padding-top:8px">Os botões de música do intercomunicador do capacete (tocar, pausar, próxima) funcionam direto no Android, sem o app: é o jeito mais seguro. Se usar só os botões, desligue o "Assistente de voz sempre ligado" para gastar menos bateria.</div>
@@ -350,11 +351,14 @@ const NP=NATIVE?{bg:CAP.registerPlugin('BackgroundGeolocation'),nat:CAP.register
 const LS={get(k,d){try{const v=localStorage.getItem('tn_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tn_'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- configurações ---------- */
-const DEF={spd:0,rot:false,snd:true,day:false,comp:true,compSpd:8,compOff:0,compLearned:false,voice:true,voiceVol:1,dayMode:'auto',radar:true,lomb:true,radarDist:600,radarTol:7,navNoToll:false,navNoHwy:false,navRot:true,crashOn:false,crashSens:'normal',crashName:'',tankL:0,kmL:0,reserveKm:40,dashBig:false,limOn:true,limTol:7,wx:true,wxVoice:true,waRead:'nome',updAuto:true,voiceAlways:true,voiceBt:true,navPos:'top',vSens:'normal',vCall:true,vName:'trilha'};
+const DEF={spd:0,rot:false,snd:true,day:false,comp:true,compSpd:8,compOff:0,compLearned:false,voice:true,voiceVol:1,dayMode:'auto',radar:true,lomb:true,radarDist:600,radarTol:7,navNoToll:false,navNoHwy:false,navRot:true,crashOn:false,crashSens:'normal',crashName:'',tankL:0,kmL:0,reserveKm:40,dashBig:false,limOn:true,limTol:7,wx:true,wxVoice:true,waRead:'nome',updAuto:true,voiceAlways:true,voiceBt:false,navPos:'top',vSens:'normal',vCall:true,vName:'trilha'};
 const cfg=Object.assign({},DEF,LS.get('cfg',{}));
 /* (v2.7.9) o dono escolheu "voz sem mãos": com o microfone do celular (2.7.8) o "Trilha" não ouvia com a moto andando. O microfone do capacete
    volta a vir ligado, também para quem a 2.7.8 desligou (a música fica no canal de ligação; o nativo segura o volume dela, scoVolume). */
 if(!LS.get('mig279',false)){cfg.voiceBt=true;LS.set('cfg',cfg);LS.set('mig279',true)}
+/* (2.7.13) o dono: "o app não pode sobrepor a música do Spotify, somente na notificação". Com o microfone do capacete ouvindo o tempo
+   todo o Bluetooth fica no canal de ligação e a música sai baixa e mono: desligado (uma vez); o comando agora vem pelo botão do capacete */
+if(!LS.get('mig2713',false)){cfg.voiceBt=false;LS.set('cfg',cfg);LS.set('mig2713',true)}
 const saveCfg=()=>LS.set('cfg',cfg);
 /* restos das funções de rali (até a v2.6.3: o GPX guardado podia ocupar MBs da cota do localStorage) e das teclas do controle de guidão (até a v2.7.1) */
 try{for(const k of Object.keys(localStorage))if(/^tn_(keys|gpx|gpxName|gpxKey|gpxPath|wpState|marks|chrono|trailOn|rbScroll_.*|zones_.*)$/.test(k))localStorage.removeItem(k)}catch(e){}
@@ -1130,7 +1134,7 @@ function onCall(o){o=o||{};const st=['ringing','offhook','idle'].includes(o.stat
 /* (2.7.12) quanto tempo o app leva para falar t (uns 13 caracteres por segundo): a contagem para dizer "cancelar" só começa depois */
 const ttsMs=t=>cfg.voice?Math.round(String(t||'').length*75)+400:0;
 function dial(c,byVoice){if(!c||!fmtNum(c.number)){say('Número inválido');return}if(dialT)clearTimeout(dialT);callCtx={name:String(c.name||'').slice(0,80),number:fmtNum(c.number)};
-  const msg='Ligando para '+(callCtx.name||callCtx.number.split('').join(' '));showCall('dial');say(msg,true);
+  const msg='Ligando para '+(callCtx.name||callCtx.number.split('').join(' '));showCall('dial');say(msg,true);if(byVoice&&vPtt)nat('voiceKeep',{ms:3500+ttsMs(msg)+1000}).catch(()=>{});
   dialT=setTimeout(()=>{dialT=null;nat('placeCall',{number:callCtx.number}).catch(e=>{hideCall();toast('Não consegui ligar: '+errTxt(e),5000);say('Não consegui ligar')})},3500+(byVoice?ttsMs(msg):0))}
 function getFavs(){return (LS.get('phFav',[])||[]).filter(f=>f&&typeof f.name==='string'&&typeof f.number==='string').slice(0,30)}
 async function runCmd(c){if(!c)return;if(sos&&sos.phase==='count'&&c.a==='none'){sosCancel();return}const st=callSt.state;
@@ -1186,7 +1190,7 @@ async function callVoice(q){const f=await favAsk(q,'ligar para');if(f)dial(f,tru
 function locCancel(){if(!locT)return;clearTimeout(locT);locT=null;if($('#dlgAsk').open&&$('#askT').textContent==='Mandar localização')$('#dlgAsk').close();say('Envio cancelado')}
 async function sendLocVoice(q){if(!fix){say('Sem sinal do GPS');return}const f=await favAsk(q,'localização para');if(!f)return;
   let pm=null;try{pm=await nat('requestSms')}catch(e){}if(!pm||!pm.granted){say('Sem permissão de SMS');toast('Permita o SMS em Telefone para mandar a localização',6000);return}
-  if(locT)clearTimeout(locT);const msg='Mandando sua localização para '+f.name+'. Diga cancelar';say(msg,true);
+  if(locT)clearTimeout(locT);const msg='Mandando sua localização para '+f.name+'. Diga cancelar';say(msg,true);if(vPtt)nat('voiceKeep',{ms:5000+ttsMs(msg)+1000}).catch(()=>{});
   locT=setTimeout(async()=>{locT=null;if($('#dlgAsk').open&&$('#askT').textContent==='Mandar localização')$('#dlgAsk').close();const p=fix||LS.get('lastPos',null);if(!p){say('Sem sinal do GPS');return}
     const link='https://maps.google.com/?q='+(+p.lat).toFixed(6)+','+(+p.lon).toFixed(6);
     try{await nat('sendSms',{numbers:[fmtNum(f.number)],text:'TrilhaNav: minha localização agora: '+link});say('Localização enviada para '+f.name);toast('Localização enviada para '+f.name,4000)}
@@ -1287,7 +1291,15 @@ const voiceVocab=()=>[...new Set([...VBASE.filter(w=>w!=='trilha'),vName(),...(c
 async function voiceAlwaysStart(manual){if(!NATIVE||!cfg.voiceAlways)return;let st={};try{st=await nat('phoneStatus')||{}}catch(e){}
   if(!st.mic){if(manual)toast('Permita o microfone em Telefone para o assistente de voz',5000);return}
   nat('voiceStart',{words:voiceVocab(),bt:!!cfg.voiceBt,high:cfg.vSens==='alta'}).catch(e=>{if(manual)toast(errTxt(e),5000)})}
-function onVoiceState(o){o=o||{};voiceSt=['on','paused','loading','error','off'].includes(o.state)?o.state:'off';
+/* (2.7.13) botão do capacete (VOICE_COMMAND): o nativo abre o microfone do capacete só para um comando; o app espera o comando
+   sem precisar do "Trilha" e o nativo fecha o microfone depois (a música volta ao normal) */
+var vPtt=false;
+function pttState(m){
+  if(m==='fim'){if(vPtt&&Date.now()<vArmedT)vArmedT=0;vPtt=false;return}
+  if(m==='off'){toast('Ligue o "Assistente de voz sempre ligado" (Telefone → Comandos de voz) para usar o botão do capacete',7000);say('Ligue o assistente de voz no Telefone');return}
+  vPtt=true;vArmedT=Date.now()+9000;beep(1000,90);toast('Fale o comando…'+(m==='celular'?' (capacete não conectado: ouvindo pelo celular)':''),4000);
+  vLogAdd('v','(botão do capacete)',[],'esperando o comando'+(m==='fone'?' pelo microfone do capacete':' pelo microfone do celular (capacete não conectado)'))}
+function onVoiceState(o){o=o||{};if(o.state==='ptt'){pttState(String(o.msg||''));return}voiceSt=['on','paused','loading','error','off'].includes(o.state)?o.state:'off';
   /* (2.7.12) no bolso só o microfone do capacete ouve bem: avisa quando ele não está conectado (por voz só quando cai no meio do uso) */
   if(voiceSt==='on'&&(o.msg==='fone'||o.msg==='celular')){const was=voiceMic;voiceMic=o.msg;
     if(cfg.voiceBt&&o.msg==='celular'&&was!=='celular'){toast('O microfone do capacete não está ligado: no bolso o celular quase não ouve. Conecte o capacete por Bluetooth.',8000);if(was==='fone')say('O microfone do capacete desconectou')}
