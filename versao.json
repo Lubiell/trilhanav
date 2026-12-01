@@ -1,7 +1,7 @@
 {
- "version": "2.7.12",
- "code": 20712,
- "apk": "https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.12.apk",
- "sha256": "c0be7abb2bda45a4a137ff5ee211236f10cbb27b4c892b54303c252e70e12799",
- "notes": "Voz: \"Trilha, mapa/painel/telefone\" muda de aba; \"Trilha, ir para\" pergunta o lugar (ou \"de Ubá para Guidoval\"); \"Trilha, ligar para\" e \"mandar localização\" (SMS) para os favoritos do Telefone, com tempo para dizer \"cancelar\"; posto, onde estou e quanto falta. Dá para chamar o assistente de Piloto, Garupa, Parceiro ou Comandante. Aviso quando o microfone do capacete não está conectado."
+ "version": "2.7.13",
+ "code": 20713,
+ "apk": "https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.13.apk",
+ "sha256": "f086b684d69103704d3980acde207922f7aa13c0aa940ea36f7227b703c31514",
+ "notes": "Música do Spotify sempre normal: o app só abaixa a música enquanto fala (aviso, curva, radar). O microfone do capacete não fica mais aberto o tempo todo. Para dar comando: segure o botão do capacete que chama o assistente do celular, espere o bipe e fale o comando (sem dizer \"Trilha\"). Na 1ª vez, escolha TrilhaNav e \"Sempre\"."
 }
