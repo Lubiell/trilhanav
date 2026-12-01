@@ -82,10 +82,10 @@ App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG,
 
 | Onde | O que tem |
 |---|---|
-| `main` | o código: v2.7.12 (merge do PR #25, `3a2df55`, 26/11/2026) |
+| `main` | o código: v2.7.13 (merge do PR #27, `4b8fc76`, 01/12/2026) |
 | `gh-pages` | https://lubiell.github.io/trilhanav/: desde a v2.7.0 só uma página de download (lê o `versao.json` e mostra o link do APK mais novo) e um `sw.js` que apaga o app antigo (PWA) do navegador de quem já tinha aberto. O código dessa página não está no `main` (só no `gh-pages`) |
 | `mapas` (órfão) | mapa de Minas Gerais: `mg/manifest.json` + 30 partes de 45 MB |
-| `apk` (órfão) | `trilhanav-2.7.12.apk` (atual, 56 MB, **chave fixa** `c7654768…`; voz: abas, ir para, ligar para favorito, mandar localização, posto, onde estou, quanto falta, nome do assistente; testado no emulador, voz não), 2.7.11, 2.7.10, 2.7.9, 2.7.8, 2.7.7, 2.7.6 e 2.7.5 (mesma chave), 2.6.3, 2.0.1, 2.0.0 (a 2.7.4 a 2.7.1 saíram do branch, ficam no histórico); `SHA256SUMS`, README (histórico das versões) e **`versao.json`** (o app lê para se atualizar; atualizar a cada APK novo). Baixar: https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.12.apk, SHA-256 `c0be7abb2bda45a4a137ff5ee211236f10cbb27b4c892b54303c252e70e12799` |
+| `apk` (órfão) | `trilhanav-2.7.13.apk` (atual, 56 MB, **chave fixa** `c7654768…`; música sempre normal e comando pelo botão do capacete; testado no emulador, voz e Bluetooth não), 2.7.12, 2.7.11, 2.7.10, 2.7.9, 2.7.8, 2.7.7, 2.7.6 e 2.7.5 (mesma chave), 2.6.3, 2.0.1, 2.0.0 (a 2.7.4 a 2.7.1 saíram do branch, ficam no histórico); `SHA256SUMS`, README (histórico das versões) e **`versao.json`** (o app lê para se atualizar; atualizar a cada APK novo). Baixar: https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.13.apk, SHA-256 `f086b684d69103704d3980acde207922f7aa13c0aa940ea36f7227b703c31514` |
 | `claude/loving-lovelace-yzb96l` | branch de trabalho das sessões do Claude (recomeçado do `main` depois de cada merge) |
 | Google Drive (raiz) | `trilhanav_backup_AAAA-MM-DD_vX.Y.zip` (código via `git archive`) e a pasta **"TrilhaNav - chave do APK (NAO APAGAR)"**: `trilhanav_chave_apk.p12` (PKCS12, alias `trilhanav`, 30 anos) + `trilhanav_chave_apk_senha.txt`. Só ali; nunca no git nem no chat em claro |
 
@@ -108,7 +108,7 @@ App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG,
 
 ### Onde o app guarda coisas
 
-- `localStorage` (prefixo `tn_`): `cfg`, `odo` (estatísticas da viagem: `maxSpd`, `movSec`, `movKm`), `lastPos`, `recSession`, `navRecent` (`fav`), `netOk`, `mapMan` (cópia do índice do mapa baixado, 2.7.8), `mig278`, `mig279`, `waSel` (pessoas do WhatsApp com o texto lido, 2.7.11), `phFav`, `updT`, `sosC`, `fuelKm`, `dashSel`. Chaves antigas do rali (`wpState`, `marks`, `gpx*`, `zones_*`, `chrono`) e do controle de guidão (`keys`, até a v2.7.1) são apagadas ao abrir.
+- `localStorage` (prefixo `tn_`): `cfg`, `odo` (estatísticas da viagem: `maxSpd`, `movSec`, `movKm`), `lastPos`, `recSession`, `navRecent` (`fav`), `netOk`, `mapMan` (cópia do índice do mapa baixado, 2.7.8), `mig278`, `mig279`, `mig2713` (microfone do capacete desligado de novo, 2.7.13), `waSel` (pessoas do WhatsApp com o texto lido, 2.7.11), `phFav`, `updT`, `sosC`, `fuelKm`, `dashSel`. Chaves antigas do rali (`wpState`, `marks`, `gpx*`, `zones_*`, `chrono`) e do controle de guidão (`keys`, até a v2.7.1) são apagadas ao abrir.
 - OPFS: `gpx/` (pastas; `gpx/Gravações/`), `notas/<sessão>/`, `mapa-dl/` (partes do mapa + `manifest.json`), `mapa.pmtiles`, `radares.json` (radares, lombadas e avisos), `busca.json` (índice de cidades da busca offline).
 
 ## Fluxo de trabalho e de release
@@ -123,6 +123,7 @@ App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG,
 - **Testar em celular real** (prioridade): voz pelo capacete com música, foco de áudio, rota e busca offline numa estrada real (o mapa de MG tem `places`/`pois`/nomes de rua? conferido só no mapa de teste), GPS com a tela apagada, telefone/WhatsApp, SOS, atualização automática.
 - **Gravação de trilha só é guardada ao exportar ou ao "Sair do app"**: se o Android matar o app no meio da viagem, os pontos (só na memória, `rec`) se perdem. Guardar de tempos em tempos seria a correção (não pedida).
 - **Combinado para depois**: paradas no caminho no Ir para, histórico de viagens (mandar localização por voz entrou na 2.7.12).
+- **Botão do capacete (2.7.13) no celular**: conferir com o Helmet V10 se segurar o botão chega no app (`VOICE_COMMAND`; o Android pergunta TrilhaNav/Google?), se o microfone do capacete abre e fecha (música volta ao normal) e se o fone dá bipe de erro por falta do `startVoiceRecognition` [Provável]. Se o Android não mandar o `VOICE_COMMAND` para o app, a saída seria o `BluetoothHeadset` (pede a permissão `BLUETOOTH_CONNECT`).
 - **Voz da 2.7.12 no celular**: conferir com o Helmet V10 se o "para" de volta na gramática rouba o "pausa" com vento (revisão: [Provável]) e se a escuta do Google ouve pelo microfone do capacete (SCO) [Provável].
 - **Licença**: `leaflet-rotate` é GPL-3.0 (código aberto obrigatório); o repositório ainda não tem `LICENSE` próprio (decisão do dono).
 - **Origem compartilhada** (`lubiell.github.io`): só importa se o site voltar.
