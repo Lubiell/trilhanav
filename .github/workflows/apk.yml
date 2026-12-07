@@ -25,7 +25,7 @@ jobs:
         run: |
           python3 -m pip install --user --quiet pillow==12.3.0
           npm ci --ignore-scripts --no-audit --no-fund
-          bash build-apk.sh
+          bash build-apk.sh --release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trilhanav-apk

@@ -2,9 +2,22 @@
 
 App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG, "Ir para" com rota por estradas com e sem internet, voz curva a curva, telefone/WhatsApp/música por voz no capacete, radares, clima, postos, SOS. Começou como navegador de rali off-road (roadbook, odômetro de rali); **na v2.7 o dono mandou tirar todo o rali** (o código antigo fica no histórico do git, até a v2.6.3). Dono: Jefferson (conta GitHub **Lubiell**). Repositório independente: não reaproveitar nada dos outros repos dele.
 
-## Estado (v2.7.13, 01/12/2026)
+## Estado (v2.7.14, 07/12/2026)
 
 **Nada da 2.6.x/2.7 rodou em celular real** (só Chrome headless e os testes). O dono só testou a 2.2.0 num Samsung.
+
+**v2.7.14:** avaliação `/ceo` (5 especialistas, só leitura) e o dono pediu "todos" os itens; também *"mude para aceitar todos os intercomunicadores; agora estou com V6 Plus da Riders Interphone"*:
+- **SMS de localização**: fechar a pergunta de qualquer jeito (Voltar, toque fora, ligação chegando) cancela o envio (antes só o botão "Cancelar o envio"; o SMS saía depois de 5 s).
+- **Ir para por voz**: com rota em andamento ou nome que não bateu exato, fala "Indo para X… Diga cancelar" e espera (`navT`, 4 s + a fala; `goStart`); recentes só pelo nome exato (antes "Guidoval" casava com "Padaria Guidoval").
+- **Botão do capacete** (`TrilhaVoiceCmdActivity`): sem a tela do app (`sink` nulo, app tirado dos recentes) abre o app em vez de abrir o capacete à toa; repetição <1,5 s ou >6/min é ignorada (a tela é exportada; outro app não fica abrindo o microfone).
+- **Canal do capacete preso**: erro ao fechar o SCO marca `scoStale` e o próximo `applyBt` (o `btTick`, 15 s) tenta de novo, fora de ligação.
+- **Qualquer intercomunicador**: o app nunca dependeu do modelo (Bluetooth comum, perfil de ligação/SCO); agora aceita também **LE Audio** (`TYPE_BLE_HEADSET`, Android 12+) quando não há SCO.
+- **APK de release**: `build-apk.sh --release` (`assembleRelease`, sem `debuggable`) no `apk.yml`; o emulador continua com o de depuração (precisa do DevTools do WebView).
+- **Emulador falha de verdade**: `drive.py` devolve 1 com `FALHA`; sem `NOVO`/`ANTERIOR`, o `run.sh` usa a publicada atual (`versao.json`) e a anterior (`SHA256SUMS`); a fase da publicada confere `tn_mig2713`.
+- **Contraste**: botões com texto branco ≥4,5:1 (`--btn`, `--btnr`, `.btn.ok` #17803f); zoom do mapa 44 px.
+- Texto do aviso de privacidade: o que fica só no celular e o SMS de localização.
+- **Ficou com o dono**: proteger o `main` (a sessão não tem permissão: 403 no proxy), cópia da chave fora do Drive. **Spec pendente**: "apagar meus dados" (item 12). **Não feito**: APKs/mapa em Releases (o download no WebView depende do CORS do raw.githubusercontent.com; Releases redirecionam para outro domínio [Provável] sem CORS, e o histórico não encolhe sem reescrever o git).
+- `t33` ganhou os casos novos. Java não testado fora do emulador; LE Audio e o botão não testados com intercom.
 
 **v2.7.13:** o dono: *"o som do Spotify continua baixo, o app não pode sobrepor a música do Spotify, somente quando a notificação"*. Causa [Provável]: o microfone do capacete ligado o tempo todo (`voiceBt`, escolha dele na 2.7.9) deixa o Bluetooth no canal de ligação (SCO) e a música sai junto, baixa e mono. Ele escolheu **"música normal + botão do capacete"**:
 - `DEF.voiceBt=false` e migração `tn_mig2713` (desliga uma vez; ligar de novo fica valendo). Sem SCO, o app só abaixa a música enquanto fala (TTS com `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`).
@@ -93,7 +106,7 @@ App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG,
 
 - `index.html`: app inteiro (HTML + CSS + JS inline, estilo denso). Leaflet vem do cdnjs (com SRI; no APK vai local). `window.TN` expõe internos só para os testes.
 - `lib/`: `pmtiles.js` 4.5.0, `protomaps-leaflet.js` 5.1.0 (mapa vetorial offline), `leaflet-rotate.js` 0.2.8 (**GPL-3.0**, ver `NOTICE.md`).
-- `sw.js`: cache offline (`trilhanav-vN`, hoje `v30`) e tiles online já vistos (`trilhanav-tiles`, ≤3000). Subir `N` a cada release.
+- `sw.js`: cache offline (`trilhanav-vN`, hoje `v31`) e tiles online já vistos (`trilhanav-tiles`, ≤3000). Subir `N` a cada release.
 - `android-app/`: empacotamento do APK (`build-apk.sh`, `rewrite-html.py`, `patch-android.py`, `native/*.java`: `MainActivity` (Voltar), `TrilhaNativePlugin` (`exitApp`: Sair do app), `TrilhaNotifService`, `TrilhaVoiceService` (Vosk), `TrilhaVoiceCmdActivity` (botão do capacete, 2.7.13); `sign/assinar.sh` + `sign/Signer.java`: assinatura com a chave fixa). `node_modules/`, `android/`, `www/` e `*.apk` não vão para o git.
 - `.github/workflows/apk.yml` (compila o APK; manual ou tag `v*`) e `testes.yml` (CI).
 - `dev/`: testes Playwright (ver "Como testar"), `fixtures.py`, `make_testmap.py`, `roads.pmtiles`, `t.gpx`.
@@ -116,7 +129,7 @@ App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG,
 1. Mudança numa branch nova a partir do `main` → PR em rascunho → a **CI de testes** roda sozinha. Com os testes locais e a CI verdes, o merge é feito (regra do dono no CLAUDE.md global) e conferido no `main`.
 2. Site: o dono pediu para **retirar o site (PWA)**; o `gh-pages` passa a ter só uma página com o link do APK. Não publicar o `index.html` lá de novo sem ele pedir.
 3. Backup: `git archive --format=zip --prefix=trilhanav/ -o trilhanav_backup_AAAA-MM-DD_vX.Y.zip HEAD` e subir na raiz do Drive (o conector recusa arquivo acima de ~3 MB).
-4. APK: subir a versão em `android-app/package.json` (e `package-lock.json`); compilar pelo workflow `apk.yml` (Actions → APK → Run workflow; aqui não há Android SDK). Baixar o artefato, **assinar com a chave fixa** (baixar a chave e a senha do Drive com `download_file_content`, que salva o binário num arquivo; `bash android-app/sign/assinar.sh entrada.apk saida.apk chave.p12 senha.txt`; o certificado tem de dar `c7654768ee33ec4489240519181d6062ed8b5f6c2025aaea5b5606bed5da8dd1`), publicar no branch `apk` com um worktree, atualizando `SHA256SUMS`, README e **`versao.json`**, e conferir o SHA-256 do download pelo raw.githubusercontent.com.
+4. APK: subir a versão em `android-app/package.json` (e `package-lock.json`); compilar pelo workflow `apk.yml` (desde a 2.7.14 sai o APK de **release**, `app-release-unsigned`, sem `debuggable`) (Actions → APK → Run workflow; aqui não há Android SDK). Baixar o artefato, **assinar com a chave fixa** (baixar a chave e a senha do Drive com `download_file_content`, que salva o binário num arquivo; `bash android-app/sign/assinar.sh entrada.apk saida.apk chave.p12 senha.txt`; o certificado tem de dar `c7654768ee33ec4489240519181d6062ed8b5f6c2025aaea5b5606bed5da8dd1`), publicar no branch `apk` com um worktree, atualizando `SHA256SUMS`, README e **`versao.json`**, e conferir o SHA-256 do download pelo raw.githubusercontent.com.
 
 ## Pendências
 
@@ -163,7 +176,7 @@ App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG,
 - **Celular deitado** (altura ≤480 px): conferir o `#side` em 740×360 e 568×320.
 - **Permissões da sessão**: no modo Auto o `keytool` (credencial) foi recusado várias vezes com o "ok" do dono no chat e só passou depois de um pedido explícito dele ("faça tudo automaticamente"); ler `node_modules` e apagar pasta com `rm` recursivo forçado são barrados por hook (`guard.sh`, que olha o texto do comando inteiro, até dentro de heredoc). A regra `Read(./**/*.p12)` impede mandar a chave ao Drive por referência de arquivo (na 2.7.1 foi em base64, com o ok do dono: o `.p12` é cifrado AES-256 e a senha nunca passou pelo chat). Use caminho absoluto fora do projeto para a chave.
 - **Nunca gravar por cima de um arquivo que não se conseguiu ler** (o `radares.json` da 2.7.6 perdia MG inteiro assim): ler com nova tentativa e só gravar depois de ler ou de ver `NotFoundError`.
-- **Relatório do emulador**: o job fica verde mesmo com `FALHA` (o `drive.py` devolve 0): ler `RESULTADO` no log. A fase da versão publicada antiga (`NOVO`, padrão 2.7.8) falha em "o mapa aparece" porque a janela de atualização cobre o mapa (esperado). Se o próprio Android do emulador cair (Google Play Services morre, `system_server` reinicia, `Broken pipe` no `adb install`), rodar o job de novo uma vez.
+- **Relatório do emulador**: desde a 2.7.14 o job fica vermelho com `FALHA` (`drive.py` devolve 1); `NOVO`/`ANTERIOR` vazios = a publicada atual e a anterior (o `run.sh` lê o `versao.json`/`SHA256SUMS`). A fase da publicada confere a migração mais nova (`tn_mig2713`): ao criar migração nova, atualizar o `drive.py`. Se o próprio Android do emulador cair (Google Play Services morre, `system_server` reinicia, `Broken pipe` no `adb install`), rodar o job de novo uma vez.
 - **Teste no emulador** (`emulador.yml` + `dev/emu/`: roda sozinho a cada push no branch de trabalho que mexe em `dev/emu/`, `index.html` ou `android-app/`; compila o APK do branch, instala a versão publicada anterior, atualiza por cima, e confere no Android 14 de verdade; relatório impresso no log do job, prints no artefato): o tradutor ARM→x86 do emulador **não roda o Vosk** (SIGILL na instrução `0xd50320bf`, SEVL; no celular ARM roda): o teste nega o microfone. O `avdmanager` e o `emulator` precisam do mesmo `ANDROID_AVD_HOME`. O APK é de depuração (`assembleDebug`), então o WebView aceita DevTools: `dev/emu/cdp.mjs` avalia JS dentro do app pelo `adb forward`. O link do artefato do GitHub vence em ~10 min e a sessão costuma reiniciar logo depois de pedir: ler o resultado pelo log do job.
 - **`navigator.connection.type` no APK** só funciona com `ACCESS_NETWORK_STATE` no manifesto (sem ela: `'unknown'`).
 - Patches grandes no `index.html` por script Python com `assert count == 1` por trecho; o arquivo tem linhas longas. Para apagar blocos, cada unidade de topo do `<script>` começa na coluna 0 e as continuações são recuadas; conferir com `node --check` no script extraído.

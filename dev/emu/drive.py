@@ -5,7 +5,7 @@ import json, os, re, subprocess, time, xml.etree.ElementTree as ET
 
 OUT = 'dev/emu/out'
 PKG = 'io.github.lubiell.trilhanav'
-NOVO, ANT = os.environ.get('NOVO', '2.7.8'), os.environ.get('ANTERIOR', '2.7.7')
+NOVO, ANT = os.environ['NOVO'], os.environ['ANTERIOR']   # o run.sh lê do branch apk: a publicada atual e a anterior
 BRANCH_APK = 'dev/emu/apk/trilhanav-branch.apk'   # compilado do código do branch pelo workflow (assinado com a chave de depuração)
 R = []
 
@@ -221,7 +221,7 @@ def main():
     check('[%s] sem o microfone o app segue aberto e o assistente não sobe (pedidos negados: %d)' % (T, neg), bool(pid()) and 'TrilhaVoiceService' not in svc)
     audio_checks(T)
     st = storage_bytes()
-    check('[%s] migração rodou (tn_mig278 gravado)' % T, b'tn_mig278' in st)
+    check('[%s] migração rodou (tn_mig2713 gravado)' % T, b'tn_mig2713' in st)
     i = st.rfind(b'"voiceBt":')   # o LevelDB acrescenta: o último valor gravado é o que vale
     ult = st[i + 10:i + 15] if i >= 0 else b''
     check('[%s] microfone do capacete guardado como desligado' % T, ult.startswith(b'false'), 'último valor gravado: %r' % ult)
@@ -281,7 +281,7 @@ def main():
     falhas = [l for l in R if l.startswith('FALHA')]
     save('relatorio.txt', '\n'.join(R) + '\n\nRESULTADO: ' + ('tudo certo' if not falhas else '%d falha(s)' % len(falhas)) + '\n')
     print('\nRESULTADO:', 'tudo certo' if not falhas else '%d falha(s)' % len(falhas))
-    return 0
+    return 1 if falhas else 0   # (2.7.14) o job fica vermelho com FALHA (antes ficava verde e era preciso ler o log)
 
 if __name__ == '__main__':
     try:

@@ -2,6 +2,8 @@
 # Empacota o TrilhaNav como APK de depuração (assinado com a chave de depuração do Android: serve para instalar
 # direto no celular, não para a Play Store).
 #   bash build-apk.sh --www-only   só monta a pasta www/ (não precisa de SDK)
+#   bash build-apk.sh --release    APK de release (sem "debuggable"; é o que vai para o celular, assinado depois com a chave fixa).
+#                                  Sem a opção sai o de depuração, que o teste do emulador usa (o WebView aceita DevTools).
 #   bash build-apk.sh              monta tudo e compila o APK (precisa de JDK 21 e do Android SDK com as licenças aceitas)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -46,7 +48,12 @@ if [ ! -f "$MA/uuid" ] || [ "$(cat "$MA/uuid")" != "$VSHA" ]; then
   echo "$VSHA" > "$MA/uuid"   # o StorageService do Vosk só recopia o modelo quando o uuid muda
 fi
 
-( cd android && ./gradlew --no-daemon assembleDebug )
 VER="$(node -p "require('./package.json').version")"
-cp android/app/build/outputs/apk/debug/app-debug.apk "trilhanav-$VER.apk"
+if [ "${1:-}" = "--release" ]; then
+  ( cd android && ./gradlew --no-daemon assembleRelease )
+  cp android/app/build/outputs/apk/release/app-release-unsigned.apk "trilhanav-$VER.apk"
+else
+  ( cd android && ./gradlew --no-daemon assembleDebug )
+  cp android/app/build/outputs/apk/debug/app-debug.apk "trilhanav-$VER.apk"
+fi
 echo "APK: $(pwd)/trilhanav-$VER.apk ($(du -h "trilhanav-$VER.apk" | cut -f1))"

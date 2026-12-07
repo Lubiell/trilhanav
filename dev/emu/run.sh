@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sobe o emulador Android (API 34, x86_64 com tradução ARM, Wi-Fi do emulador), baixa os APKs publicados no branch apk,
 # confere o SHA-256 de cada um e roda o dev/emu/drive.py. Roda no GitHub Actions (precisa de /dev/kvm).
-#   NOVO=2.7.8 ANTERIOR=2.7.7 bash dev/emu/run.sh
+#   bash dev/emu/run.sh            (sem NOVO/ANTERIOR: a versão publicada atual, do versao.json, e a anterior a ela no SHA256SUMS)
+#   NOVO=2.7.13 ANTERIOR=2.7.12 bash dev/emu/run.sh
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 OUT=dev/emu/out; mkdir -p "$OUT" dev/emu/apk
@@ -11,6 +12,11 @@ IMG="system-images;android-34;google_apis;x86_64"
 
 RAW=https://raw.githubusercontent.com/Lubiell/trilhanav/apk
 curl -fsSL -o dev/emu/apk/SHA256SUMS "$RAW/SHA256SUMS"
+[ -n "${NOVO:-}" ] || NOVO="$(curl -fsSL "$RAW/versao.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])')"
+[ -n "${ANTERIOR:-}" ] || ANTERIOR="$(grep -o 'trilhanav-[0-9.]*\.apk' dev/emu/apk/SHA256SUMS | sed 's/^trilhanav-//;s/\.apk$//' | grep -vxF "$NOVO" | head -1)"
+[ -n "$NOVO" ] && [ -n "$ANTERIOR" ] || { echo "não achei as versões publicadas"; exit 1; }
+export NOVO ANTERIOR
+echo "== versões: anterior $ANTERIOR → nova $NOVO"
 for v in "$ANTERIOR" "$NOVO"; do
   curl -fsSL -o "dev/emu/apk/trilhanav-$v.apk" "$RAW/trilhanav-$v.apk"
   (cd dev/emu/apk && grep " trilhanav-$v.apk\$" SHA256SUMS | sha256sum -c -) || { echo "SHA-256 da $v não confere"; exit 1; }
