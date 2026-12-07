@@ -243,12 +243,14 @@ public class TrilhaVoiceService extends Service {
         if (am == null) return;
         boolean want = (useBt || ptt) && !holds.contains("call");
         boolean was = btOn;
-        try {
-            if (scoStale && !want && !holds.contains("call")) {
+        if (scoStale && !want && !holds.contains("call")) {
+            try {
                 if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
                 else { am.setBluetoothScoOn(false); am.stopBluetoothSco(); am.setMode(AudioManager.MODE_NORMAL); }
                 scoStale = false;
-            }
+            } catch (Exception e) { /* tenta de novo no próximo applyBt; o resto segue */ }
+        }
+        try {
             if (Build.VERSION.SDK_INT >= 31) {
                 // (2.7.14) qualquer intercomunicador: Bluetooth comum (perfil de ligação, SCO) e, se não houver, Bluetooth LE Audio
                 AudioDeviceInfo bt = null, le = null;

@@ -232,7 +232,10 @@ def main():
     oi = js("document.querySelector('#offInfo').textContent")
     R.append('INFO  [%s] Ajustes → Mapa offline: %r' % (T, oi)); print(R[-1], flush=True)
     if not os.path.exists(BRANCH_APK):
-        exit_test(T)
+        if isinstance(js('1'), dict):   # publicada de release (2.7.14+): sem DevTools no WebView, o roteiro não abre o "Sair do app"
+            R.append('INFO  [%s] APK de release (sem DevTools): o "Sair do app" não é testado nesta fase' % T); print(R[-1], flush=True)
+        else:
+            exit_test(T)
 
     # ---------- fase 3: o APK do código do branch (instalação limpa: outra chave) ----------
     if os.path.exists(BRANCH_APK):

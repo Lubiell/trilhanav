@@ -844,11 +844,11 @@ function roundSvg(n){const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox=
 function manIcon(m){if(!m)return tulipSvg(0);if(m.type===26||m.type===27)return roundSvg(m.exit);if(m.type>=4&&m.type<=6)return flagSvg(true);return tulipSvg(MANG[m.type]||0)}
 
 /* ---- navegação ---- */
-function navStart(rt,to,from){nav={rt,to,from:from||'',custom:!!from,joined:!from,q:null,mi:-1,said:{},off:0,lastRe:0,busy:false,arrived:false};navPlan=null;
+function navStart(rt,to,from){if(navT){clearTimeout(navT);navT=null}nav={rt,to,from:from||'',custom:!!from,joined:!from,q:null,mi:-1,said:{},off:0,lastRe:0,busy:false,arrived:false};navPlan=null;
   document.body.classList.add('navOn');document.body.classList.remove('navHid','navExp');navPosApply();showPane('paneMap');map.invalidateSize();follow=true;navDraw();
   if(fix&&!from)map.setView([fix.lat,fix.lon],Math.max(map.getZoom(),16),{animate:false});else if($('#map').clientWidth>0)map.fitBounds(L.latLngBounds(rt.pts.map(q=>[q.lat,q.lon])),{padding:[40,40]});
   say('Rota para '+to.name+': '+spokenDist(rt.len)+', cerca de '+sayMin(rt.time),true);radRoute(rt);wxRoute(rt,to);try{applyHeading()}catch(e){}navUpdate();navRender();updateNav()}
-function navStop(why){if(!nav)return;nav=null;document.body.classList.remove('navOn');navNote();navDraw();try{applyHeading()}catch(e){}$('#radBox').classList.remove('on');if(why)toast(why);updateNav()}
+function navStop(why){if(navT){clearTimeout(navT);navT=null}if(!nav)return;nav=null;document.body.classList.remove('navOn');navNote();navDraw();try{applyHeading()}catch(e){}$('#radBox').classList.remove('on');if(why)toast(why);updateNav()}
 function navUpdate(){if(!nav||!fix)return;const rt=nav.rt,lq=nav.q;
   let q=projPoly(rt,fix,lq?Math.max(0,lq.i-40):0,lq?lq.i+600:Infinity);if(lq&&q.d>50){const g=projPoly(rt,fix);if(g.d<q.d-25)q=g}
   nav.q=q;if(!nav.joined){if(q.d<=40)nav.joined=true;else{nav.mi=-1;navRender();return}}
@@ -1141,7 +1141,7 @@ function getFavs(){return (LS.get('phFav',[])||[]).filter(f=>f&&typeof f.name===
 async function runCmd(c){if(!c)return;if(sos&&sos.phase==='count'&&c.a==='none'){sosCancel();return}const st=callSt.state;
   switch(c.a){
     case 'answer':if(st!=='ringing'){say('Nenhuma ligação tocando');return}(callSt.src==='wa'?nat('waCallAction',{act:'answer'}):nat('answerCall')).then(()=>toast('Atendida')).catch(e=>{say('Não consegui atender');toast(errTxt(e),5000)});return;
-    case 'none':case 'end':{let k=false;if(dialT){clearTimeout(dialT);dialT=null;hideCall();callCtx=null;say('Ligação cancelada');k=true}if(locT){locCancel();k=true}if(navT){clearTimeout(navT);navT=null;say('Rota cancelada');k=true}if(k)return}if(c.a==='none')return;if(st==='idle'){say('Nenhuma ligação');return}
+    case 'none':case 'end':{let k=false;if(dialT){clearTimeout(dialT);dialT=null;hideCall();callCtx=null;say('Ligação cancelada');k=true}if(locT){locCancel();k=true}if(navT){clearTimeout(navT);navT=null;if($('#dlgAsk').open&&$('#askT').textContent==='Ir para')$('#dlgAsk').close();say('Rota cancelada');k=true}if(k)return}if(c.a==='none')return;if(st==='idle'){say('Nenhuma ligação');return}
       (callSt.src==='wa'?nat('waCallAction',{act:st==='ringing'?'decline':'hangup'}):nat('endCall')).then(()=>{if(st==='ringing')toast('Recusada')}).catch(e=>{say('Não consegui encerrar');toast(errTxt(e),5000)});return;
     case 'pause':return media('pause');case 'next':return media('next');case 'prev':return media('previous');
     case 'volup':return nat('volume',{dir:'up'}).catch(()=>{});case 'voldown':return nat('volume',{dir:'down'}).catch(()=>{});
@@ -1176,7 +1176,9 @@ async function goVoice(q){let hs=q?[q]:null;
   if(nav||!to.exact||(from&&!from.exact)){if(navT)clearTimeout(navT);
     const msg='Indo para '+to.name+(to.sub?', '+String(to.sub).slice(0,40):'')+(nav?', no lugar da rota atual':'')+'. Diga cancelar';say(msg,true);
     if(vPtt)nat('voiceKeep',{ms:4000+ttsMs(msg)+1000}).catch(()=>{});
-    navT=setTimeout(()=>{navT=null;goStart(from,to,here)},4000+ttsMs(msg));return}
+    const myN=navT=setTimeout(()=>{navT=null;if($('#dlgAsk').open&&$('#askT').textContent==='Ir para')$('#dlgAsk').close();goStart(from,to,here)},4000+ttsMs(msg));
+    ask({title:'Ir para',msg:to.name+(to.sub?' · '+String(to.sub).slice(0,60):'')+(nav?' (no lugar da rota atual)':'')+'. Começa em alguns segundos; diga "cancelar" ou toque abaixo.',ok:'Cancelar',danger:true})
+      .then(()=>{if(navT===myN){clearTimeout(navT);navT=null;say('Rota cancelada')}}).catch(()=>{});return}
   goStart(from,to,here)}
 async function goStart(from,to,here){
   try{navSel={from,to};const rs=await anyRoute(from||here,to,false);addRecent(to);navStart(rs[0],to,from?from.name:null);toast('Indo para '+to.name+(to.sub?' · '+to.sub:''),6000)}
@@ -1199,11 +1201,11 @@ function locCancel(){if(!locT)return;clearTimeout(locT);locT=null;if($('#dlgAsk'
 async function sendLocVoice(q){if(!fix){say('Sem sinal do GPS');return}const f=await favAsk(q,'localização para');if(!f)return;
   let pm=null;try{pm=await nat('requestSms')}catch(e){}if(!pm||!pm.granted){say('Sem permissão de SMS');toast('Permita o SMS em Telefone para mandar a localização',6000);return}
   if(locT)clearTimeout(locT);const msg='Mandando sua localização para '+f.name+'. Diga cancelar';say(msg,true);if(vPtt)nat('voiceKeep',{ms:5000+ttsMs(msg)+1000}).catch(()=>{});
-  locT=setTimeout(async()=>{locT=null;if($('#dlgAsk').open&&$('#askT').textContent==='Mandar localização')$('#dlgAsk').close();const p=fix||LS.get('lastPos',null);if(!p){say('Sem sinal do GPS');return}
+  const myT=locT=setTimeout(async()=>{locT=null;if($('#dlgAsk').open&&$('#askT').textContent==='Mandar localização')$('#dlgAsk').close();const p=fix||LS.get('lastPos',null);if(!p){say('Sem sinal do GPS');return}
     const link='https://maps.google.com/?q='+(+p.lat).toFixed(6)+','+(+p.lon).toFixed(6);
     try{await nat('sendSms',{numbers:[fmtNum(f.number)],text:'TrilhaNav: minha localização agora: '+link});say('Localização enviada para '+f.name);toast('Localização enviada para '+f.name,4000)}
     catch(e){say('Não consegui mandar o SMS');toast('SMS: '+errTxt(e),5000)}},5000+ttsMs(msg));
-  ask({title:'Mandar localização',msg:'Para '+f.name+' ('+fmtNum(f.number)+') por SMS em 5 s. Diga "cancelar" ou toque abaixo.',ok:'Cancelar o envio',danger:true}).then(()=>locCancel()).catch(()=>{})}   /* (2.7.14) qualquer fechamento cancela; só o tempo esgotado manda */
+  ask({title:'Mandar localização',msg:'Para '+f.name+' ('+fmtNum(f.number)+') por SMS em 5 s. Diga "cancelar" ou toque abaixo.',ok:'Cancelar o envio',danger:true}).then(()=>{if(locT===myT)locCancel()}).catch(()=>{})}   /* (2.7.14) qualquer fechamento cancela este envio; só o tempo esgotado manda */
 async function fuelGo(){if(!LS.get('netOk',false)&&!offPM){say('Baixe o mapa offline ou abra o Ir para e aceite o aviso de internet');return}
   try{const l=await fuelFind();if(!l.length){say('Nenhum posto a até 8 quilômetros');return}say('Posto mais perto: '+l[0].name+', a '+spokenDist(hav(fix||LS.get('lastPos',null),l[0])));fuelRoute(l[0])}
   catch(e){say(/GPS/.test(errTxt(e))?'Sem sinal do GPS':'Não consegui procurar postos')}}
