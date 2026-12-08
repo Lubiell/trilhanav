@@ -1,7 +1,7 @@
 {
- "version": "2.7.13",
- "code": 20713,
- "apk": "https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.13.apk",
- "sha256": "f086b684d69103704d3980acde207922f7aa13c0aa940ea36f7227b703c31514",
- "notes": "Música do Spotify sempre normal: o app só abaixa a música enquanto fala (aviso, curva, radar). O microfone do capacete não fica mais aberto o tempo todo. Para dar comando: segure o botão do capacete que chama o assistente do celular, espere o bipe e fale o comando (sem dizer \"Trilha\"). Na 1ª vez, escolha TrilhaNav e \"Sempre\"."
+ "version": "2.7.14",
+ "code": 20714,
+ "apk": "https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.14.apk",
+ "sha256": "ad22d6e6684ac4ec6c895e6dba10ca9d3c62bf1db90c034fe707dea3d1d910fc",
+ "notes": "Ajustes → Meus dados: apagar seus dados pessoais (favoritos, contatos do SOS, recentes) ou as trilhas, notas e fotos, com confirmação. Mandar localização: fechar a pergunta cancela o envio. Ir para por voz: espera você dizer \"cancelar\" quando o nome não bate certinho. Aceita mais intercomunicadores (também LE Audio). Botões com mais contraste."
 }
