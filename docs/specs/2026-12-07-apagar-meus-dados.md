@@ -1,5 +1,5 @@
 # Spec — "Apagar meus dados" (item 12 da avaliação /ceo)
-Data: 2026-12-07 · Estado: **proposta (esperando o ok do dono)**
+Data: 2026-12-07 · Estado: **aprovada pelo dono ("Pode sim", 08/12) e feita na 2.7.14**
 
 ## Problema
 - O app guarda dados pessoais só no celular, e hoje não há como apagar tudo de uma vez sem desinstalar o app, o que leva o mapa junto.

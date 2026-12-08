@@ -120,8 +120,12 @@ def exit_test(tag):
     close_dialogs()
     shot(tag + '-antes-de-sair')
     r = js("document.querySelector('#bExit').click(),1")
-    time.sleep(2)
-    perg = [s for s, _ in dump()]
+    perg = []
+    for _ in range(4):   # a árvore de acessibilidade do WebView pode chegar atrasada no uiautomator (2.7.14: o print tinha a pergunta, a leitura não)
+        time.sleep(2)
+        perg = [s for s, _ in dump()]
+        if any('Sair do TrilhaNav' in s for s in perg):
+            break
     shot(tag + '-pergunta-sair')
     check('[%s] "Sair do app" pergunta antes' % tag, any('Sair do TrilhaNav' in s for s in perg), ', '.join(perg[:12]) + ' ' + str(r))
     tap('Sair', exact=True); time.sleep(6)
