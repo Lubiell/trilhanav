@@ -105,7 +105,8 @@ async def main():
         await pg.evaluate("openPhone()"); await pg.wait_for_timeout(300)
         txt = await pg.evaluate("document.querySelector('#dlgPhone').textContent")
         check('Telefone explica o botão do capacete (escolher TrilhaNav e "Sempre"; Assistente digital → Nenhum se abrir o Google)', 'Botão do capacete' in txt and 'Sempre' in txt and 'Assistente digital' in txt and 'música sempre normal' in txt)
-        check('rodapé na 2.7.13', 'TrilhaNav v2.7.13' in await pg.evaluate("document.body.textContent"))
+        ver = json.load(open('../android-app/package.json'))['version']
+        check('rodapé com a versão do package.json (%s)' % ver, ('TrilhaNav v' + ver) in await pg.evaluate("document.body.textContent"))
         ext = [u for u in reqs if not u.startswith('http://localhost') and 'cdnjs' not in u and 'fonts.g' not in u and 'tile.openstreetmap' not in u]
         check('nada novo vai para a rede', not ext, str(ext[:3]))
         check('sem erros de página', not errs, str(errs[:3]))

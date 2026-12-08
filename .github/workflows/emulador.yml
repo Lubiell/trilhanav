@@ -12,11 +12,11 @@ on:
         description: 'compilar e testar também o APK do código deste branch'
         default: 'sim'
       novo:
-        description: 'versão a testar (do branch apk)'
-        default: '2.7.8'
+        description: 'versão a testar (do branch apk; vazio = a publicada atual)'
+        default: ''
       anterior:
-        description: 'versão instalada antes (atualiza por cima)'
-        default: '2.7.7'
+        description: 'versão instalada antes (atualiza por cima; vazio = a anterior à atual)'
+        default: ''
   push:
     branches: [claude/loving-lovelace-yzb96l]
     paths: ['.github/workflows/emulador.yml', 'dev/emu/**', 'index.html', 'android-app/**']
@@ -51,8 +51,8 @@ jobs:
           ls -l /dev/kvm
       - name: Emulador e testes
         env:
-          NOVO: ${{ github.event.inputs.novo || '2.7.8' }}
-          ANTERIOR: ${{ github.event.inputs.anterior || '2.7.7' }}
+          NOVO: ${{ github.event.inputs.novo }}
+          ANTERIOR: ${{ github.event.inputs.anterior }}
         run: bash dev/emu/run.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

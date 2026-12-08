@@ -76,6 +76,8 @@ public class TrilhaVoiceService extends Service {
     private boolean loading = false;
     private AudioManager am;
     private boolean btOn = false;
+    /** (2.7.14) fechar o canal do capacete deu erro: tenta de novo no próximo applyBt (o btTick chama a cada 15 s), fora de ligação */
+    private boolean scoStale = false;
     private AudioDeviceInfo btIn = null;
     private int savedCallVol = -1;
     private final Runnable btTick = new Runnable() {
@@ -241,10 +243,22 @@ public class TrilhaVoiceService extends Service {
         if (am == null) return;
         boolean want = (useBt || ptt) && !holds.contains("call");
         boolean was = btOn;
+        if (scoStale && !want && !holds.contains("call")) {
+            try {
+                if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
+                else { am.setBluetoothScoOn(false); am.stopBluetoothSco(); am.setMode(AudioManager.MODE_NORMAL); }
+                scoStale = false;
+            } catch (Exception e) { /* tenta de novo no próximo applyBt; o resto segue */ }
+        }
         try {
             if (Build.VERSION.SDK_INT >= 31) {
-                AudioDeviceInfo bt = null;
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { bt = d; break; }
+                // (2.7.14) qualquer intercomunicador: Bluetooth comum (perfil de ligação, SCO) e, se não houver, Bluetooth LE Audio
+                AudioDeviceInfo bt = null, le = null;
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO && bt == null) bt = d;
+                    else if (d.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET && le == null) le = d;
+                }
+                if (bt == null) bt = le;
                 if (want && bt != null) {
                     AudioDeviceInfo cur = am.getCommunicationDevice();
                     if (cur == null || cur.getId() != bt.getId()) am.setCommunicationDevice(bt);
@@ -263,11 +277,14 @@ public class TrilhaVoiceService extends Service {
                 }
             }
         } catch (Exception e) {
+            if (!want) scoStale = true;   // não conseguiu fechar: o próximo applyBt tenta de novo (a música não fica presa no canal de ligação)
             btOn = false;
         }
         if (was != btOn) scoVolume(btOn);
         btIn = null;
         if (btOn) for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { btIn = d; break; }
+        if (btOn && btIn == null && Build.VERSION.SDK_INT >= 31)
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) if (d.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) { btIn = d; break; }
         if (was != btOn && running) { restartLoop(); }
         else report();
     }
