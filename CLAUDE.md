@@ -2,7 +2,7 @@
 
 App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG, "Ir para" com rota por estradas com e sem internet, voz curva a curva, telefone/WhatsApp/música por voz no capacete, radares, clima, postos, SOS. Começou como navegador de rali off-road (roadbook, odômetro de rali); **na v2.7 o dono mandou tirar todo o rali** (o código antigo fica no histórico do git, até a v2.6.3). Dono: Jefferson (conta GitHub **Lubiell**). Repositório independente: não reaproveitar nada dos outros repos dele.
 
-## Estado (v2.7.14, 07/12/2026)
+## Estado (v2.7.14, 08/12/2026)
 
 **Nada da 2.6.x/2.7 rodou em celular real** (só Chrome headless e os testes). O dono só testou a 2.2.0 num Samsung.
 
@@ -97,10 +97,10 @@ App de navegação de **moto** (Android, APK com Capacitor): mapa offline de MG,
 
 | Onde | O que tem |
 |---|---|
-| `main` | o código: v2.7.13 (merge do PR #27, `4b8fc76`, 01/12/2026) |
+| `main` | o código: v2.7.14 (merge do PR #29, `cc41217`, 08/12/2026) |
 | `gh-pages` | https://lubiell.github.io/trilhanav/: desde a v2.7.0 só uma página de download (lê o `versao.json` e mostra o link do APK mais novo) e um `sw.js` que apaga o app antigo (PWA) do navegador de quem já tinha aberto. O código dessa página não está no `main` (só no `gh-pages`) |
 | `mapas` (órfão) | mapa de Minas Gerais: `mg/manifest.json` + 30 partes de 45 MB |
-| `apk` (órfão) | `trilhanav-2.7.13.apk` (atual, 56 MB, **chave fixa** `c7654768…`; música sempre normal e comando pelo botão do capacete; testado no emulador, voz e Bluetooth não), 2.7.12, 2.7.11, 2.7.10, 2.7.9, 2.7.8, 2.7.7, 2.7.6 e 2.7.5 (mesma chave), 2.6.3, 2.0.1, 2.0.0 (a 2.7.4 a 2.7.1 saíram do branch, ficam no histórico); `SHA256SUMS`, README (histórico das versões) e **`versao.json`** (o app lê para se atualizar; atualizar a cada APK novo). Baixar: https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.13.apk, SHA-256 `f086b684d69103704d3980acde207922f7aa13c0aa940ea36f7227b703c31514` |
+| `apk` (órfão) | `trilhanav-2.7.14.apk` (atual, 56 MB, **release** sem depuração, **chave fixa** `c7654768…`; Meus dados, qualquer intercomunicador; o emulador testou o de depuração do mesmo código, voz e Bluetooth não), 2.7.13, 2.7.11, 2.7.10, 2.7.9, 2.7.8, 2.7.7, 2.7.6 e 2.7.5 (mesma chave), 2.6.3, 2.0.1, 2.0.0 (a 2.7.4 a 2.7.1 saíram do branch, ficam no histórico); `SHA256SUMS`, README (histórico das versões) e **`versao.json`** (o app lê para se atualizar; atualizar a cada APK novo). Baixar: https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.14.apk, SHA-256 `ad22d6e6684ac4ec6c895e6dba10ca9d3c62bf1db90c034fe707dea3d1d910fc` |
 | `claude/loving-lovelace-yzb96l` | branch de trabalho das sessões do Claude (recomeçado do `main` depois de cada merge) |
 | Google Drive (raiz) | `trilhanav_backup_AAAA-MM-DD_vX.Y.zip` (código via `git archive`) e a pasta **"TrilhaNav - chave do APK (NAO APAGAR)"**: `trilhanav_chave_apk.p12` (PKCS12, alias `trilhanav`, 30 anos) + `trilhanav_chave_apk_senha.txt`. Só ali; nunca no git nem no chat em claro |
 
