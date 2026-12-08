@@ -111,6 +111,18 @@ async def main():
         check('fala "Dados apagados" de novo', 'Dados apagados' in (await spoken())[n0:])
         check('ajustes continuam (cfg)', 'tn_cfg' in await ls())
 
+        # armazenamento que não lê (o Android do dono já deu NotReadableError): não pode virar "não há nada"
+        await pg.evaluate(OPFS_SEED)
+        await pg.evaluate("""()=>{const P=FileSystemDirectoryHandle.prototype;window.__ent=P.entries;
+          P.entries=function(){if(this.name==='gpx')return {[Symbol.asyncIterator](){return this},next:async()=>{throw new DOMException('falhou a leitura','NotReadableError')}};return window.__ent.call(this)}}""")
+        await pg.click('#bWipeT'); await pg.wait_for_timeout(300)
+        t, m = await ask_txt()
+        check('leitura falhando: pergunta mesmo assim, dizendo que não conseguiu contar', await ask_open() and t == 'Tem certeza?' and 'Não consegui contar' in m and 'todas as trilhas' in m, m)
+        await pg.click('#askOk'); await pg.wait_for_timeout(200); await pg.fill('#askIn', 'APAGAR'); await pg.click('#askOk'); await pg.wait_for_timeout(600)
+        await pg.evaluate("()=>{FileSystemDirectoryHandle.prototype.entries=window.__ent}")
+        fs = await opfs()
+        check('leitura falhando: com APAGAR apaga gpx/ e notas/ e mantém mapa e radares', fs == ['mapa-dl/manifest.json', 'radares.json'], str(fs))
+
         await pg.click('#bWipeT'); await pg.wait_for_timeout(300)
         check('sem nada guardado: avisa e não pergunta', not await ask_open() and 'Não há trilhas' in await toast(), await toast())
 

@@ -1751,15 +1751,20 @@ async function wipePersonal(){const c=wipeCount();
   const L=[plural(c.fav,'favorito do Telefone','favoritos do Telefone'),plural(c.sos,'contato do SOS','contatos do SOS'),plural(c.wa,'pessoa do WhatsApp','pessoas do WhatsApp'),
     plural(c.rec,'destino recente ou favorito','destinos recentes ou favoritos'),plural(c.msg,'mensagem do WhatsApp','mensagens do WhatsApp'),plural(c.vl,'frase do diagnóstico da voz','frases do diagnóstico da voz')];
   if(c.pos)L.push('a última posição');
-  if(!(await ask({title:'Apagar meus dados pessoais?',msg:'Vai apagar: '+L.join(', ')+'. '+(cfg.crashOn&&c.sos?'O aviso de queda (SOS) fica sem contato. ':'')+'O mapa, os radares, os ajustes e as trilhas ficam. Não dá para desfazer.',ok:'Apagar',danger:true})))return;
+  if(!(await ask({title:'Apagar meus dados pessoais?',msg:'Vai apagar: '+L.join(', ')+'. '+(cfg.crashOn&&c.sos?'O aviso de queda (SOS) fica sem contato. ':'')+'O mapa, os radares, os ajustes (inclusive o seu nome do aviso de queda) e as trilhas ficam. Não dá para desfazer.',ok:'Apagar',danger:true})))return;
   WIPE_KEYS.forEach(k=>{try{localStorage.removeItem('tn_'+k)}catch(e){}});
-  waMsgs.length=0;vLog.length=0;
+  waMsgs.length=0;vLog.length=0;navSel={from:null,to:null};navResults=[];$('#navRes').innerHTML='';$('#navQ').value='';$('#navFrom').value='';
   for(const f of [renderFavs,renderWa,renderWaSel,renderVLog,renderSos,renderNavRecent])try{f()}catch(e){}
   say('Dados apagados');toast('Dados pessoais apagados',4000)}
-async function opfsWalk(parts,f){try{const d=await opfsAt(parts);for await(const [nm,h] of d.entries()){if(h.kind==='directory')await opfsWalk([...parts,nm],f);else f(nm)}}catch(e){}}
-async function wipeTracks(){let g=0,n=0,ph=0;await opfsWalk(['gpx'],()=>g++);await opfsWalk(['notas'],nm=>/\.json$/i.test(nm)?n++:ph++);
-  if(!g&&!n&&!ph){toast('Não há trilhas, notas nem fotos guardadas',4000);return}
-  if(!(await ask({title:'Tem certeza?',msg:'Vai apagar '+plural(g,'arquivo de trilha (GPX)','arquivos de trilha (GPX)')+', inclusive as gravações, '+plural(n,'nota','notas')+' e '+plural(ph,'foto','fotos')+'. Exporte antes o que quiser guardar. Não dá para desfazer.',ok:'Continuar',danger:true})))return;
+/* pasta que não existe conta zero; qualquer outro erro sobe (o Android deste dono já deu NotReadableError: não pode virar "não há nada") */
+async function opfsWalk(parts,f){let d;try{d=await opfsAt(parts)}catch(e){if(e&&e.name==='NotFoundError')return;throw e}
+  for await(const [nm,h] of d.entries()){if(h.kind==='directory')await opfsWalk([...parts,nm],f);else f(nm)}}
+async function wipeTracks(){let g=0,n=0,ph=0,rerr=null;
+  try{await opfsWalk(['gpx'],()=>g++);await opfsWalk(['notas'],nm=>/\.json$/i.test(nm)?n++:ph++)}catch(e){rerr=e}
+  if(!rerr&&!g&&!n&&!ph){toast('Não há trilhas, notas nem fotos guardadas',4000);return}
+  const what=rerr?'Não consegui contar o que está guardado ('+errTxt(rerr)+'). Vai apagar todas as trilhas (GPX), inclusive as gravações, e todas as notas e fotos.'
+    :'Vai apagar '+plural(g,'arquivo de trilha (GPX)','arquivos de trilha (GPX)')+', inclusive as gravações, '+plural(n,'nota','notas')+' e '+plural(ph,'foto','fotos')+'.';
+  if(!(await ask({title:'Tem certeza?',msg:what+' Exporte antes o que quiser guardar. Não dá para desfazer.',ok:'Continuar',danger:true})))return;
   const v=await ask({title:'Apagar trilhas, notas e fotos',msg:'Para confirmar, digite APAGAR abaixo.',value:'',ok:'Apagar',danger:true});
   if(v==null)return;if(String(v).trim().toUpperCase()!=='APAGAR'){toast('Nada foi apagado: precisa digitar APAGAR',4000);return}
   let err=null;for(const k of ['gpx','notas'])try{await fsDel([],k)}catch(e){if(!(e&&e.name==='NotFoundError'))err=e}
