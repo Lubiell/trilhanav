@@ -196,6 +196,10 @@ h3{margin:14px 0 4px;font-size:14px;color:var(--acc)}
   <label>Copiloto por voz <input type="checkbox" id="sVoice"></label>
   <label>Volume da voz (0 a 1) <input type="number" step="0.1" min="0" max="1" id="sVoiceVol"></label>
   <div style="display:flex;gap:8px;flex-wrap:wrap;padding:8px 0"><button class="btn g" id="bVoiceTest">Testar voz</button></div>
+  <h3>Som e música</h3>
+  <div class="small">A música (Spotify e outros) só fica mais baixa enquanto o app fala um aviso e volta ao normal logo depois. Se ela ficar baixa sem o app estar falando, toque em "Conferir o som" com a música baixa e mande um print desta parte.</div>
+  <div class="small" id="sndInfo"></div>
+  <div style="padding:8px 0"><button class="btn g" id="bSnd">Conferir o som</button></div>
   <h3>Aparência</h3>
   <h3>Clima</h3>
   <label>Mostrar temperatura e alertas de clima <input type="checkbox" id="sWx"></label>
@@ -233,7 +237,7 @@ h3{margin:14px 0 4px;font-size:14px;color:var(--acc)}
   <div class="small">O que o app guarda de você fica só neste celular. "Apagar meus dados pessoais" apaga os favoritos do Telefone, os contatos do SOS, as pessoas do WhatsApp escolhidas, os destinos recentes e favoritos, a última posição (volta a ser guardada enquanto o GPS estiver ligado), as mensagens do WhatsApp desta viagem e o diagnóstico da voz; o mapa, os radares, os ajustes e as trilhas ficam. O que já saiu do celular (SMS mandados, buscas de endereço e rotas pela internet) o app não tem como apagar.</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;padding:8px 0"><button class="btn r" id="bWipeP">Apagar meus dados pessoais</button><button class="btn r" id="bWipeT">Apagar trilhas, notas e fotos</button></div>
   <div class="small">Trilhas, notas e fotos apagadas não voltam: exporte antes (Arquivos e gravações) o que quiser guardar.</div>
-  <div class="small" style="padding-top:8px">TrilhaNav v2.7.14 · mapas, ruas e radares © colaboradores do OpenStreetMap</div>
+  <div class="small" style="padding-top:8px">TrilhaNav v2.7.15 · mapas, ruas e radares © colaboradores do OpenStreetMap</div>
 </div></dialog>
 
 <dialog id="dlgMedia"><div class="hd"><b>Música</b></div><div class="bd">
@@ -1656,6 +1660,21 @@ async function stoCheck(){const el=$('#stoInfo');if(!el)return;const L=[];
   for(const [k,v] of Object.entries(stoErr))L.push('Erro ('+k.replace(/W$/,'')+'): '+v);
   el.innerHTML=L.map(x=>'<div>'+esc(x)+'</div>').join('')}
 $('#bSto').onclick=stoCheck;
+/* (2.7.15) diagnóstico do som: o app está abaixando a música agora, e por quê (o dono manda um print quando a música ficar baixa) */
+const AMODE=['normal','tocando chamada','em ligação','em comunicação (canal de ligação)'];
+async function sndCheck(){const el=$('#sndInfo');if(!el)return;
+  if(!NATIVE){el.textContent='Só no app (APK): no navegador o app não mexe no volume da música.';return}
+  let a;try{a=await nat('audioInfo')}catch(e){el.textContent='Não consegui conferir o som: '+errTxt(e);return}
+  a=a||{};const sec=n=>(Math.max(0,+n||0)/1000).toFixed(1).replace('.',',')+' s',L=[],lg=Array.isArray(a.log)?a.log:[];
+  L.push('Música abaixada pelo TrilhaNav agora: '+(a.duck?'sim, há '+sec(a.duckMs)+(a.queue?' ('+a.queue+' fala(s) na fila)':''):'não'));
+  L.push('Microfone do capacete (com ele aberto a música sai baixa e mono): '+(a.micBt?'aberto'+(a.ptt?' pelo botão do capacete':''):'fechado')+(a.comm?' · aparelho de ligação: '+a.comm:''));
+  L.push('Modo de áudio do celular: '+(AMODE[a.mode]||String(a.mode))+(a.sco?' · canal de ligação (SCO) ligado':''));
+  L.push('Música tocando: '+(a.music?'sim':'não')+' · volume da mídia: '+a.vol+' de '+a.volMax+(a.a2dp?' · fone Bluetooth de música conectado':''));
+  L.push('Assistente de voz: '+(a.voice?'ligado':'desligado')+' · "Ouvir pelo microfone do capacete o tempo todo": '+(cfg.voiceBt?'ligado':'desligado'));
+  if(a.err)L.push('Erro ao ler o som: '+a.err);
+  L.push(lg.length?'Últimos eventos do som (o mais novo primeiro):':'Nenhum evento do som desde que o app abriu.');
+  el.innerHTML=L.map(x=>'<div>'+esc(x)+'</div>').join('')+lg.slice(-15).reverse().map(x=>'<div>· '+esc(String(x))+'</div>').join('')}
+$('#bSnd').onclick=sndCheck;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 /* sem botão "Fechar": tocar fora da janela fecha e o toque segue para o que estiver embaixo (tocar em outro botão da barra já troca de janela).
    A confirmação (dlgAsk) continua pedindo resposta. */
@@ -1751,9 +1770,10 @@ async function wipePersonal(){const c=wipeCount();
   const L=[plural(c.fav,'favorito do Telefone','favoritos do Telefone'),plural(c.sos,'contato do SOS','contatos do SOS'),plural(c.wa,'pessoa do WhatsApp','pessoas do WhatsApp'),
     plural(c.rec,'destino recente ou favorito','destinos recentes ou favoritos'),plural(c.msg,'mensagem do WhatsApp','mensagens do WhatsApp'),plural(c.vl,'frase do diagnóstico da voz','frases do diagnóstico da voz')];
   if(c.pos)L.push('a última posição');
+  if(NATIVE)L.push('os eventos do diagnóstico do som');
   if(!(await ask({title:'Apagar meus dados pessoais?',msg:'Vai apagar: '+L.join(', ')+'. '+(cfg.crashOn&&c.sos?'O aviso de queda (SOS) fica sem contato. ':'')+'O mapa, os radares, os ajustes (inclusive o seu nome do aviso de queda) e as trilhas ficam. Não dá para desfazer.',ok:'Apagar',danger:true})))return;
   WIPE_KEYS.forEach(k=>{try{localStorage.removeItem('tn_'+k)}catch(e){}});
-  waMsgs.length=0;vLog.length=0;navSel={from:null,to:null};navResults=[];$('#navRes').innerHTML='';$('#navQ').value='';$('#navFrom').value='';
+  waMsgs.length=0;vLog.length=0;if(NATIVE){nat('audioInfo',{clear:true}).catch(()=>{});$('#sndInfo').textContent=''}navSel={from:null,to:null};navResults=[];$('#navRes').innerHTML='';$('#navQ').value='';$('#navFrom').value='';
   for(const f of [renderFavs,renderWa,renderWaSel,renderVLog,renderSos,renderNavRecent])try{f()}catch(e){}
   say('Dados apagados');toast('Dados pessoais apagados',4000)}
 /* pasta que não existe conta zero; qualquer outro erro sobe (o Android deste dono já deu NotReadableError: não pode virar "não há nada") */
