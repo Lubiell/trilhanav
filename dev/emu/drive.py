@@ -198,8 +198,11 @@ def tts_focus_test(tag):
     check('[%s] o diagnóstico do som registra a volta ao normal' % tag, any('música de volta ao normal' in x for x in log), str(log[-3:]))
     time.sleep(2)
     au = sh('dumpsys audio', t=120); save(tag + '-dumpsys-audio-depois-da-fala.txt', au)
-    stack = au[au.find('Audio Focus stack entries'):][:1500] if 'Audio Focus stack entries' in au else ''
-    check('[%s] depois da fala o app não segura o foco de áudio (pilha do dumpsys)' % tag, PKG not in stack, stack[:300])
+    stack = au[au.find('Audio Focus stack entries'):] if 'Audio Focus stack entries' in au else ''
+    for fim in ('No external focus policy', 'Notify on duck', 'Events log'):   # só a pilha; o histórico de eventos vem depois e tem o pedido antigo
+        k = stack.find(fim)
+        if k > 0: stack = stack[:k]
+    check('[%s] depois da fala o app não segura o foco de áudio (pilha do dumpsys)' % tag, bool(stack) and PKG not in stack, stack[:300])
     js("document.querySelector('#bSet').click(),1"); time.sleep(1)
     js("document.querySelector('#bSnd').click(),1"); time.sleep(2)
     js("document.querySelector('#sndInfo').scrollIntoView(),1"); time.sleep(1); shot('05-' + tag + '-som')
