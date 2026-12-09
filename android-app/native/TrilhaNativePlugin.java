@@ -109,7 +109,7 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
     private final java.util.Set<String> ttsLive = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private volatile long ttsEvT = 0;
     /** sem notícia do motor de voz por esse tempo com a música abaixada: a fala se perdeu (motor reiniciado, aviso que não veio) */
-    static final int TTS_STUCK_MS = 25000;
+    static final int TTS_STUCK_MS = 40000;
     private final Object focusLock = new Object();
     private boolean focusHeld = false;
     private long focusT = 0;
@@ -118,11 +118,15 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
     private final Runnable focusWatch = new Runnable() {
         @Override public void run() {
             synchronized (focusLock) { if (!focusHeld) return; }
-            if (ttsQ.isEmpty()) { focusOff("vigia: nenhuma fala na fila"); return; }
+            if (ttsQ.isEmpty()) { focusOff("vigia: nenhuma fala na fila", true); return; }
             if (SystemClock.uptimeMillis() - ttsEvT > TTS_STUCK_MS) {
-                ttsQ.clear(); ttsLive.clear(); TrilhaVoiceService.hold("tts", false);
-                focusOff("vigia: o motor de voz não avisou o fim da fala");
-                return;
+                synchronized (focusLock) {
+                    if (SystemClock.uptimeMillis() - ttsEvT > TTS_STUCK_MS) {
+                        ttsQ.clear(); ttsLive.clear(); TrilhaVoiceService.hold("tts", false);
+                        focusOff("vigia: o motor de voz não avisou o fim da fala", false);
+                        return;
+                    }
+                }
             }
             main.postDelayed(this, 1000);
         }
@@ -166,7 +170,7 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
                 // enquanto o app fala, o assistente não escuta (senão ouviria o próprio "diga atender")
                 private void upd() { TrilhaVoiceService.hold("tts", !ttsLive.isEmpty()); }
                 // a música só volta ao volume normal quando não sobra fala na fila (sem "sobe e desce" entre duas frases seguidas)
-                private void release() { main.postDelayed(() -> { if (ttsQ.isEmpty()) focusOff("fim da fala"); }, 400); }
+                private void release() { main.postDelayed(() -> focusOff("fim da fala", true), 400); }
                 private void end(String id) { ttsLive.remove(id); ttsQ.remove(id); ttsEvT = SystemClock.uptimeMillis(); }
                 @Override public void onStart(String id) { ttsLive.add(id); ttsEvT = SystemClock.uptimeMillis(); upd(); if (ttsQ.contains(id)) focusOn(); }
                 @Override public void onDone(String id) { end(id); main.postDelayed(this::upd, 300); release(); }
@@ -202,9 +206,11 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
         }
     }
 
-    private void focusOff(String why) {
+    /** idle: só solta se não sobrar fala na fila (conferido dentro da trava: uma fala pedida no mesmo instante não perde a música baixa) */
+    private void focusOff(String why, boolean idle) {
         if (Build.VERSION.SDK_INT >= 26 && audio != null) {
             synchronized (focusLock) {
+                if (idle && !ttsQ.isEmpty()) return;
                 if (focus != null) audio.abandonAudioFocusRequest(focus);
                 if (focusHeld) {
                     focusHeld = false;
@@ -219,14 +225,18 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
         AudioAttributes want = TrilhaVoiceService.onHeadset() ? attrsBt : attrs;
         if (want != curAttrs) { curAttrs = want; tts.setAudioAttributes(want); }
         String id = "tn" + System.nanoTime();
-        ttsQ.add(id);
-        ttsEvT = SystemClock.uptimeMillis();
-        focusWhy = head2(text);
-        focusOn(); // abaixa a música antes de começar a falar (e não depois)
+        synchronized (focusLock) {
+            // QUEUE_FLUSH descarta as falas da fila; se o motor não avisar (onStop), elas ficariam na fila e a música baixa
+            if (urgent) { ttsQ.clear(); ttsLive.clear(); }
+            ttsQ.add(id);
+            ttsEvT = SystemClock.uptimeMillis();
+            focusWhy = head2(text);
+            focusOn(); // abaixa a música antes de começar a falar (e não depois)
+        }
         Bundle p = new Bundle();
         p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume);
         int r = tts.speak(text, urgent ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, p, id);
-        if (r != TextToSpeech.SUCCESS) { ttsQ.remove(id); if (ttsQ.isEmpty()) focusOff("a voz recusou a fala"); }
+        if (r != TextToSpeech.SUCCESS) { ttsQ.remove(id); focusOff("a voz recusou a fala", true); }
     }
 
     /** (2.7.15) diagnóstico do som: se o app está abaixando a música agora, canal de ligação, modo de áudio e os últimos eventos */
@@ -598,7 +608,12 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
     private void startListen(final PluginCall call, final int ms) {
         main.post(() -> {
             if (listenCall != null) { listenCall.reject("cancelado"); listenCall = null; }
-            if (tts != null) tts.stop();
+            if (tts != null) {
+                tts.stop();
+                // as falas paradas podem não avisar o fim: a fila esvazia aqui e a música não fica baixa
+                ttsQ.clear(); ttsLive.clear(); TrilhaVoiceService.hold("tts", false);
+                focusOff("fala parada para escutar", true);
+            }
             if (rec == null) {
                 rec = SpeechRecognizer.createSpeechRecognizer(getContext());
                 rec.setRecognitionListener(new RecognitionListener() {
@@ -1057,7 +1072,7 @@ public class TrilhaNativePlugin extends Plugin implements TrilhaNotifService.Sin
         }
         if (tts != null) {
             ttsQ.clear(); ttsLive.clear();
-            focusOff("app fechado");
+            focusOff("app fechado", false);
             tts.stop();
             tts.shutdown();
         }
