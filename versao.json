@@ -1,7 +1,7 @@
 {
- "version": "2.7.14",
- "code": 20714,
- "apk": "https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.14.apk",
- "sha256": "ad22d6e6684ac4ec6c895e6dba10ca9d3c62bf1db90c034fe707dea3d1d910fc",
- "notes": "Ajustes → Meus dados: apagar seus dados pessoais (favoritos, contatos do SOS, recentes) ou as trilhas, notas e fotos, com confirmação. Mandar localização: fechar a pergunta cancela o envio. Ir para por voz: espera você dizer \"cancelar\" quando o nome não bate certinho. Aceita mais intercomunicadores (também LE Audio). Botões com mais contraste."
+ "version": "2.7.15",
+ "code": 20715,
+ "apk": "https://raw.githubusercontent.com/Lubiell/trilhanav/apk/trilhanav-2.7.15.apk",
+ "sha256": "09b3b2cd06eec533ae3fb2e1532558fece09042c204f50c24d49709dce871a0f",
+ "notes": "A música (Spotify) só fica mais baixa enquanto o app fala um aviso e volta ao normal logo depois. Novo em Ajustes → Som e música: \"Conferir o som\" mostra se o app está abaixando a música e os últimos eventos do som (se a música ficar baixa, mande um print)."
 }
