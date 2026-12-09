@@ -117,6 +117,7 @@ public class TrilhaVoiceService extends Service {
             if (s == null || s.model == null) { state("ptt", s != null && s.loading ? "carregando" : "off"); return; }
             long now = android.os.SystemClock.uptimeMillis();
             boolean was = ptt;
+            TrilhaNativePlugin.alog("botão do capacete apertado");
             ptt = true;
             if (!was) { pttT0 = now; pttKeepUntil = 0; }
             pttUntil = now + PTT_MS;
@@ -279,8 +280,13 @@ public class TrilhaVoiceService extends Service {
         } catch (Exception e) {
             if (!want) scoStale = true;   // não conseguiu fechar: o próximo applyBt tenta de novo (a música não fica presa no canal de ligação)
             btOn = false;
+            TrilhaNativePlugin.alog("erro no canal do capacete: " + e.getMessage());
         }
-        if (was != btOn) scoVolume(btOn);
+        if (was != btOn) {
+            scoVolume(btOn);
+            TrilhaNativePlugin.alog(btOn ? "abriu o microfone do capacete (" + (ptt ? "botão do capacete" : "ajuste Ouvir pelo microfone do capacete") + "): a música sai pelo canal de ligação"
+                : "fechou o microfone do capacete: música normal");
+        }
         btIn = null;
         if (btOn) for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { btIn = d; break; }
         if (btOn && btIn == null && Build.VERSION.SDK_INT >= 31)

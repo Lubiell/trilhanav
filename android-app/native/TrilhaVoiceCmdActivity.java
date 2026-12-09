@@ -23,7 +23,7 @@ public class TrilhaVoiceCmdActivity extends Activity {
         boolean dup = now - last < 1500;
         if (now - minT0 > 60000) { minT0 = now; perMin = 0; }
         last = now;
-        if (dup || ++perMin > 6) { finish(); return; }
+        if (dup || ++perMin > 6) { TrilhaNativePlugin.alog("botão do capacete repetido: ignorado"); finish(); return; }
         // (2.7.14) o assistente pode seguir rodando sem a tela do app (tirado dos recentes): aí ninguém ouviria o comando; abre o app
         if (TrilhaVoiceService.running() && TrilhaVoiceService.sink != null) {
             TrilhaVoiceService.pttStart();

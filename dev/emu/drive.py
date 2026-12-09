@@ -167,6 +167,50 @@ onPos({timestamp:Date.now(),coords:{latitude:pts[5][0],longitude:pts[5][1],altit
 def nav_notif():
     return [l for l in sh('dumpsys notification --noredact', t=60).splitlines() if 'NotificationRecord' in l and PKG in l and 'id=4343' in l]
 
+def tts_focus_test(tag):
+    """(2.7.15) o dono: "com o GPS ligado a música fica baixa; abaixar só quando houver notificação do app". O app fala um aviso:
+    a música abaixa só durante a fala e volta logo depois (foco de áudio solto, fila vazia, diagnóstico do som)"""
+    close_dialogs()
+    st = js("nat('ttsStatus')")
+    if not (isinstance(st, dict) and st.get('ready')):
+        time.sleep(8); st = js("nat('ttsStatus')")
+    if not (isinstance(st, dict) and st.get('ready')) or st.get('failed'):
+        R.append('INFO  [%s] sem motor de voz pronto no emulador (%r): a fala e o foco de áudio não são testados' % (tag, st)); print(R[-1], flush=True)
+        return
+    js("cfg.voice=true;say('Teste do TrilhaNav: radar em trezentos metros, limite sessenta'),1")
+    duck = False
+    for _ in range(10):
+        time.sleep(0.5)
+        a = js("nat('audioInfo')")
+        if isinstance(a, dict) and a.get('duck'): duck = True; break
+    t0 = time.time(); a = None
+    while time.time() - t0 < 20:
+        a = js("nat('audioInfo')")
+        if isinstance(a, dict) and a.get('duck') is False and not a.get('queue'): break
+        time.sleep(1)
+    el = round(time.time() - t0, 1)
+    save(tag + '-audio-info.txt', json.dumps(a, ensure_ascii=False, indent=1))
+    log = a.get('log', []) if isinstance(a, dict) else []
+    resumo = {k: a.get(k) for k in ('duck', 'duckMs', 'queue', 'speaking', 'mode')} if isinstance(a, dict) else a
+    check('[%s] o app falando abaixa a música (foco de áudio pedido)' % tag, duck or any('abaixou a música' in x for x in log), str(log[-3:]))
+    check('[%s] depois da fala a música volta ao normal (foco solto, fila vazia)' % tag, isinstance(a, dict) and a.get('duck') is False and a.get('queue') == 0,
+          '%r, %s s depois da fala' % (resumo, el))
+    check('[%s] o diagnóstico do som registra a volta ao normal' % tag, any('música de volta ao normal' in x for x in log), str(log[-3:]))
+    time.sleep(2)
+    au = sh('dumpsys audio', t=120); save(tag + '-dumpsys-audio-depois-da-fala.txt', au)
+    stack = au[au.find('Audio Focus stack entries'):] if 'Audio Focus stack entries' in au else ''
+    for fim in ('No external focus policy', 'Notify on duck', 'Events log'):   # só a pilha; o histórico de eventos vem depois e tem o pedido antigo
+        k = stack.find(fim)
+        if k > 0: stack = stack[:k]
+    check('[%s] depois da fala o app não segura o foco de áudio (pilha do dumpsys)' % tag, bool(stack) and PKG not in stack, stack[:300])
+    js("document.querySelector('#bSet').click(),1"); time.sleep(1)
+    js("document.querySelector('#bSnd').click(),1"); time.sleep(2)
+    js("document.querySelector('#sndInfo').scrollIntoView(),1"); time.sleep(1); shot('05-' + tag + '-som')
+    txt = js("document.querySelector('#sndInfo').innerText")
+    save(tag + '-som.txt', str(txt))
+    check('[%s] Ajustes → Som e música mostra o diagnóstico' % tag, isinstance(txt, str) and 'Música abaixada pelo TrilhaNav agora: não' in txt, str(txt)[:300])
+    close_dialogs()
+
 def nav_test(tag):
     """(2.7.10) cartão de direção compacto e notificação com a próxima manobra em segundo plano"""
     close_dialogs()
@@ -281,6 +325,7 @@ def main():
         sto = js("document.querySelector('#stoInfo')&&document.querySelector('#stoInfo').innerText")
         save('branch-armazenamento.txt', str(sto))
         check('[branch] Ajustes → Armazenamento mostra o mapa', isinstance(sto, str) and 'Mapa offline' in sto, str(sto)[:300])
+        tts_focus_test(T)
         nav_test(T)
         exit_test(T)
 
